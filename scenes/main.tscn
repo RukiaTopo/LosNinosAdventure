@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/nivel.gd" id="1_nivel"]
+
+[node name="Nivel" type="Node2D"]
+script = ExtResource("1_nivel")
+archivo_mapa = "res://niveles/nivel_01.txt"

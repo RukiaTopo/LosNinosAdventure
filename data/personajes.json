@@ -1,0 +1,238 @@
+{
+  "version": 2,
+  "personajes": [
+    {
+      "id": "conejito",
+      "nombre": "Conejito",
+      "persona_real": "Karina",
+      "especie": "coneja",
+      "profesion": "Psicóloga",
+      "descripcion": "Tierna y adorable coneja blanca de ojos rojos que oculta el sueño de conquistar el mundo y un poder milenario lleno de maldad.",
+      "colores": {
+        "principal": "#FFFFFF",
+        "ojos": "#E0242B"
+      },
+      "stats": {
+        "velocidad": 4,
+        "salto": 5,
+        "vida": 2
+      },
+      "pasiva": {
+        "id": "doble_salto",
+        "nombre": "Doble salto"
+      },
+      "ataque_basico": {
+        "id": "mirada_escarlata",
+        "nombre": "Mirada Escarlata",
+        "tipo": "proyectil",
+        "descripcion": "Sus ojos rojos brillan y dispara un rayo corto de energía oscura: un pequeño adelanto de su poder milenario oculto."
+      },
+      "habilidad": {
+        "id": "despertar_milenario",
+        "nombre": "Despertar Milenario",
+        "descripcion": "Se transforma en su forma oscura unos segundos: más fuerza y daño por contacto.",
+        "tipo": "super"
+      },
+      "extra": {
+        "id": "sesion_terapia",
+        "nombre": "Sesión de terapia",
+        "descripcion": "Aura que aturde a enemigos cercanos."
+      }
+    },
+    {
+      "id": "pavito",
+      "nombre": "Pavito",
+      "persona_real": "Andrés",
+      "especie": "pavo",
+      "profesion": "Contador",
+      "descripcion": "El mayor del grupo. Muy muy muy inteligente, siempre con sueño y amante del alcohol.",
+      "colores": {
+        "principal": "#7A4A2A",
+        "acento": "#D8342C"
+      },
+      "stats": {
+        "velocidad": 2,
+        "salto": 3,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "aleteo",
+        "nombre": "Aleteo",
+        "descripcion": "Planea al mantener el salto."
+      },
+      "ataque_basico": {
+        "id": "descorche",
+        "nombre": "Descorche",
+        "tipo": "proyectil_arco",
+        "descripcion": "Descorcha una botella y lanza el corcho en un arco calculado con precisión de contador."
+      },
+      "habilidad": {
+        "id": "auditoria",
+        "nombre": "Auditoría",
+        "descripcion": "Revela caminos secretos, objetos ocultos y trampas.",
+        "tipo": "super"
+      },
+      "extra": {
+        "id": "siesta",
+        "nombre": "Siesta",
+        "descripcion": "Si está quieto, se duerme y recupera vida."
+      }
+    },
+    {
+      "id": "tortugo",
+      "nombre": "Tortugo",
+      "persona_real": "Felipe",
+      "especie": "tortuga",
+      "profesion": "Tecnólogo Médico",
+      "descripcion": "Leal, honesto y bromista hasta ser pesado. Viajero alocado, fan de Pokémon y Percy Jackson. Está contigo hasta el final.",
+      "colores": {
+        "principal": "#4E9A3A",
+        "acento": "#8B5A2B"
+      },
+      "stats": {
+        "velocidad": 2,
+        "salto": 2,
+        "vida": 5
+      },
+      "pasiva": {
+        "id": "aguante",
+        "nombre": "Hasta el final",
+        "descripcion": "Resiste un golpe extra."
+      },
+      "ataque_basico": {
+        "id": "mochilazo",
+        "nombre": "Mochilazo",
+        "tipo": "cuerpo_a_cuerpo",
+        "descripcion": "Golpea con su pesada mochila de viajero, llena de recuerdos de todos sus viajes."
+      },
+      "habilidad": {
+        "id": "caparazon_viajero",
+        "nombre": "Caparazón Viajero",
+        "descripcion": "Rueda dentro del caparazón a gran velocidad, invulnerable.",
+        "tipo": "super"
+      },
+      "extra": {
+        "id": "broma_pesada",
+        "nombre": "Broma pesada",
+        "descripcion": "Confunde a un enemigo, que camina al revés."
+      }
+    },
+    {
+      "id": "chivo",
+      "nombre": "Chivo",
+      "persona_real": "Chivo (pareja de Topo)",
+      "especie": "chivo",
+      "profesion": "Psicólogo y Doctor en Psicología",
+      "descripcion": "Genio, primer lugar de su facultad. Ama la investigación, los papers, la estadística y los juegos de estrategia. Metalero de corazón.",
+      "colores": {
+        "principal": "#CFC2A8",
+        "acento": "#2B2B2B"
+      },
+      "stats": {
+        "velocidad": 3,
+        "salto": 4,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "trepar",
+        "nombre": "Trepador",
+        "descripcion": "Escala paredes y hace salto de pared."
+      },
+      "ataque_basico": {
+        "id": "libro_arcano",
+        "nombre": "Libro Arcano",
+        "tipo": "proyectil",
+        "descripcion": "Con un libro mágico abierto, lanza con la mente un proyectil de energía psíquica hacia delante."
+      },
+      "habilidad": {
+        "id": "paper_definitivo",
+        "nombre": "Paper Definitivo",
+        "tipo": "super",
+        "descripcion": "Saca su libro de investigación y de él estalla una lluvia de destellos de colores con datos matemáticos y científicos (fórmulas, gráficos, símbolos) que golpean a todos los enemigos en pantalla."
+      },
+      "extra": {
+        "id": "p_valor",
+        "nombre": "p < 0.05",
+        "descripcion": "Marca los puntos débiles de los jefes."
+      }
+    },
+    {
+      "id": "cris",
+      "nombre": "Cris",
+      "persona_real": "Cristóbal",
+      "especie": "pequeño explorador (diseño original)",
+      "profesion": "Profesor de Matemáticas",
+      "descripcion": "Pequeño explorador con gorro. Ama su juego online favorito y Pokémon; lo sabe todo sobre eso. Pareja de Conejito.",
+      "colores": {
+        "principal": "#E8B07A",
+        "acento": "#3F7A3A"
+      },
+      "stats": {
+        "velocidad": 4,
+        "salto": 3,
+        "vida": 2
+      },
+      "pasiva": {
+        "id": "pasos_ligeros",
+        "nombre": "Pasos ligeros",
+        "descripcion": "Explorador sigiloso: no activa trampas de presión y los enemigos tardan más en notarlo."
+      },
+      "ataque_basico": {
+        "id": "tizazo",
+        "nombre": "Tizazo",
+        "tipo": "proyectil",
+        "descripcion": "Como buen profesor de matemáticas, lanza tizas a toda velocidad. ¡Silencio en la sala!"
+      },
+      "habilidad": {
+        "id": "camuflaje",
+        "nombre": "Camuflaje",
+        "descripcion": "Quieto se vuelve invisible; los enemigos lo ignoran.",
+        "tipo": "super"
+      },
+      "extra": {
+        "id": "clase_mates",
+        "nombre": "Clase de mates",
+        "descripcion": "Crea plataformas geométricas temporales."
+      }
+    },
+    {
+      "id": "topo",
+      "nombre": "Topo",
+      "persona_real": "Rukia / Topojón (la creadora)",
+      "especie": "topo",
+      "profesion": "Tecnólogo Médico",
+      "descripcion": "Enana ciega que vive oculta en su casa. Friki de tomo y lomo: videojuegos, anime, juegos de mesa, manga y cómics.",
+      "colores": {
+        "principal": "#5A4A5E",
+        "acento": "#F2A7B5"
+      },
+      "stats": {
+        "velocidad": 3,
+        "salto": 2,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "sentido_sismico",
+        "nombre": "Sentido sísmico",
+        "descripcion": "Detecta enemigos y objetos cercanos en la oscuridad."
+      },
+      "ataque_basico": {
+        "id": "tirada_dados",
+        "nombre": "Tirada de Dados",
+        "tipo": "proyectil",
+        "descripcion": "Lanza dados de rol (d20). El daño depende de la tirada y con un 20 natural hace golpe crítico."
+      },
+      "habilidad": {
+        "id": "escarbar",
+        "nombre": "Escarbar",
+        "descripcion": "Excava bloques de tierra y viaja bajo el suelo.",
+        "tipo": "super"
+      },
+      "extra": {
+        "id": "modo_guarida",
+        "nombre": "Modo Guarida",
+        "descripcion": "Se esconde en un hoyo, invulnerable mientras está 'en casa'."
+      }
+    }
+  ]
+}

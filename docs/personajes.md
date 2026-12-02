@@ -1,0 +1,79 @@
+# Personajes jugables (versión 2)
+
+Controles base para todos: **ataque básico** (botón de ataque) + **súper poder** (botón especial) + **pasiva** (siempre activa).
+
+Ficha de los 6 personajes base. La descripción y la personalidad vienen de cómo los describió Topo.
+Los **ataques**, **habilidades** y **estadísticas** son una **propuesta inicial** para ajustar después de probarlas en el juego.
+
+> Nota de arte: todos los sprites serán diseños propios en pixel art (32×32 px como base).
+> Las referencias a otros juegos (Pokémon, LoL, etc.) se usan solo como guiño de personalidad,
+> no para copiar personajes existentes.
+
+---
+
+## 🐰 Conejito — Karina
+- **Sprite:** coneja blanca de ojos rojos, tierna y adorable.
+- **Profesión:** psicóloga.
+- **Personalidad:** dulce por fuera; por dentro guarda el sueño secreto de conquistar el mundo y un poder enorme, como el de una criatura milenaria llena de maldad.
+- **Ataque básico:** *Mirada Escarlata*. Sus ojos rojos brillan y dispara un rayo corto de energía oscura, un pequeño adelanto de su poder oculto.
+- **Súper poder:** *Despertar Milenario*. Durante unos segundos se transforma en su forma oscura, se vuelve más fuerte y destruye enemigos al tocarlos. Tiene enfriamiento.
+- **Pasiva propuesta:** doble salto (es una conejita 🐇).
+- **Guiño:** *Sesión de terapia*, un aura que calma (aturde) a los enemigos cercanos.
+
+## 🦃 Pavito — Andrés
+- **Sprite:** un pavo.
+- **Profesión:** contador. Es el mayor del grupo.
+- **Personalidad:** muy, muy, muy inteligente; siempre tiene sueño y le encanta el alcohol.
+- **Ataque básico:** *Descorche*. Descorcha una botella y lanza el corcho en un arco calculado con precisión de contador.
+- **Súper poder:** *Auditoría*, que revela caminos secretos, objetos ocultos y trampas del nivel.
+- **Pasiva propuesta:** *Aleteo*, que le permite planear un poco al mantener el botón de salto.
+- **Guiño:** si se queda quieto unos segundos se duerme (zZz) y recupera vida; un "brindis" puede ser un objeto de curación.
+
+## 🐢 Tortugo — Felipe
+- **Sprite:** una tortuga, con mochila de viajero.
+- **Profesión:** tecnólogo médico.
+- **Personalidad:** leal y honesto, siempre está hasta el final. Es bromista al punto de ser pesado. Viaja alocadamente cada vez que puede. Le apasionan Pokémon y Percy Jackson.
+- **Ataque básico:** *Mochilazo*. Golpe cuerpo a cuerpo con su pesada mochila de viajero, llena de recuerdos de sus viajes.
+- **Súper poder:** *Caparazón Viajero*: se mete en el caparazón y sale disparado rodando, invulnerable durante el giro.
+- **Pasiva propuesta:** resiste un golpe extra (es el más resistente y aguanta hasta el final).
+- **Guiño:** *Broma pesada*, que deja a un enemigo confundido y caminando al revés.
+
+## 🐐 Chivo — pareja de Topo (~15 años)
+- **Sprite:** un chivo con barbita de chivo y un toque metalero discreto (por ejemplo, una muñequera con tachas).
+- **Profesión:** psicólogo y Doctor en Psicología. Egresó en primer lugar de la facultad y de su carrera.
+- **Personalidad:** un genio. Ama la investigación, publicar papers, la estadística y los juegos de estrategia. Es metalero, aunque hoy se ve "normal".
+- **Ataque básico:** *Libro Arcano*. Con un libro mágico abierto, lanza con la mente un proyectil de energía psíquica hacia delante.
+- **Súper poder:** *Paper Definitivo*. Saca su libro de investigación y lo abre, y de él estalla una lluvia de destellos de colores con datos matemáticos y científicos (fórmulas, gráficos, ∑, π, p-valores, átomos…) que golpean a todos los enemigos en pantalla.
+- **Pasiva propuesta:** escala paredes y hace salto de pared, porque los chivos trepan acantilados.
+- **Guiño:** *p < 0.05*, que marca los puntos débiles de los jefes.
+
+## 🍄 Cris — Cristóbal (pareja de Conejito)
+- **Sprite:** criatura pequeña y exploradora, con gorro y espíritu de explorador del bosque (diseño original).
+- **Profesión:** profesor de matemáticas.
+- **Personalidad:** su juego online favorito es League of Legends y ama Pokémon con su vida; sabe todo sobre eso.
+- **Ataque básico:** *Tizazo*. Como buen profe de mates, lanza tizas a toda velocidad. ¡Silencio en la sala!
+- **Súper poder:** *Camuflaje*: si se queda quieto se vuelve invisible y los enemigos lo ignoran.
+- **Pasiva propuesta:** *Pasos ligeros*. Como explorador sigiloso, no activa trampas de presión y los enemigos tardan más en notarlo.
+- **Guiño:** *Clase de mates*, que hace aparecer plataformas geométricas temporales.
+
+## 🦫 Topo — Rukia / Topojón (¡tú!)
+- **Sprite:** una topa enana y "ciega", con gafas gruesas.
+- **Profesión:** tecnólogo médico.
+- **Personalidad:** friki de tomo y lomo (videojuegos, anime, juegos de mesa, manga, cómics). Siempre está oculta en su casa.
+- **Ataque básico:** *Tirada de Dados*. Lanza dados de rol (d20); el daño depende de la tirada y con un 20 natural hace golpe crítico.
+- **Súper poder:** *Escarbar*, que excava bloques de tierra y le permite viajar bajo el suelo para llegar a zonas secretas.
+- **Pasiva propuesta:** *Sentido sísmico*: aunque ve poco, "siente" a los enemigos y objetos cercanos en la oscuridad.
+- **Guiño:** *Modo Guarida*, que se esconde en un hoyo y es invulnerable mientras está "en casa".
+
+---
+
+## Resumen de estadísticas propuestas (escala 1–5)
+
+| Personaje | Velocidad | Salto | Vida | Especialidad |
+|---|---|---|---|---|
+| Conejito | 4 | 5 | 2 | Salto / poder oculto |
+| Pavito   | 2 | 3 | 3 | Planeo / secretos |
+| Tortugo  | 2 | 2 | 5 | Resistencia / rodar |
+| Chivo    | 3 | 4 | 3 | Magia a distancia / escalar |
+| Cris     | 4 | 3 | 2 | Sigilo / a distancia |
+| Topo     | 3 | 2 | 3 | Excavar / subsuelo |
