@@ -162,6 +162,47 @@ PERSONAJES = {
             "....kkkkkkkkk...",
         ],
     },
+    # --- Jefas del nivel 1 (luego personajes desbloqueables) ---
+    "clau": {  # gata blanca como "la Blanca", con estetoscopio de veterinaria
+        "paleta": {"w": "#fbfbff", "s": "#d0d0e0", "p": "#f3a0b5", "b": "#4cc9f0",
+                   "t": "#6c7a99", "o": "#d8dee9", "f": "#f3d6de"},
+        "cuerpo": [
+            "................",
+            "..kk......kk....",
+            "..kpk....kpk....",
+            "..kppkkkkppk....",
+            "..kwwwwwwwwwk...",
+            ".kwwwwwwwwwwwk..",
+            ".kwwkkwwwkkwwk..",
+            ".kwwkbwwwkbwwk..",
+            ".kwwwwwpwwwwwk..",
+            ".kwwwwkwkwwwwk..",
+            "..kwwwwwwwwwk...",
+            "..kttttottttk...",
+            "..kswwwwwwwsk...",
+            "...kwwwwwwwk....",
+        ],
+    },
+    "mariel": {  # gata blanca con franjas grises en la cabecita, como Isis
+        "paleta": {"w": "#f4f4f8", "g": "#8d8d99", "s": "#d0d0e0", "p": "#f3a0b5",
+                   "e": "#3fbf6f", "f": "#d0d0e0"},
+        "cuerpo": [
+            "................",
+            "..kk......kk....",
+            "..kgk....kgk....",
+            "..kgpkkkkgpk....",
+            "..kwgwgwgwwwk...",
+            ".kwwgwgwgwwwwk..",
+            ".kwwkkwwwkkwwk..",
+            ".kwwkewwwkewwk..",
+            ".kwwwwwpwwwwwk..",
+            ".kwwwwkwkwwwwk..",
+            "..kwwwwwwwwwk...",
+            "..kswwwwwwwsk...",
+            "..kswwwwwwwsk...",
+            "...kwwwwwwwk....",
+        ],
+    },
 }
 
 
@@ -206,9 +247,9 @@ def generar_enemigo():
 
 # ------------------------------------------------------------------- bloques
 def generar_bloques():
-    """0 = pasto, 1 = tierra blanda (se puede escarbar), 2 = suelo, 3 = plataforma."""
+    """0 pasto, 1 tierra blanda, 2 suelo, 3 plataforma, 4 sello maldito, 5 pinchos, 6 reja."""
     rnd = random.Random(7)
-    img = Image.new("RGBA", (64, 16), (0, 0, 0, 0))
+    img = Image.new("RGBA", (112, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
     def suelo(ox, base, oscuro, claro):
@@ -244,6 +285,24 @@ def generar_bloques():
     d.line([48, 4, 63, 4], fill="#7a4a22")
     d.point((52, 2), fill="#7a4a22")
     d.point((59, 2), fill="#7a4a22")
+    # sello maldito (solo lo rompe el Despertar Milenario de Conejito)
+    d.rectangle([64, 0, 79, 15], fill="#2a0f40")
+    d.rectangle([65, 1, 78, 14], fill="#4a1f6e")
+    for (x, y) in [(3, 3), (4, 3), (5, 4), (9, 3), (10, 4), (10, 5), (4, 9), (5, 10),
+                   (6, 10), (10, 9), (11, 10), (7, 6), (8, 7), (7, 8)]:
+        d.point((64 + x, y), fill="#d39bff")
+    d.point((64 + 7, 7), fill="#ff5d8f")
+    # pinchos (sin colisión: hacen daño)
+    for i in range(4):
+        x0 = 80 + i * 4
+        d.polygon([(x0, 15), (x0 + 1.5, 8), (x0 + 3, 15)], fill="#c8ccd8", outline="#4a4a5a")
+    d.line([80, 15, 95, 15], fill="#4a4a5a")
+    # reja de la arena del jefe
+    d.rectangle([96, 0, 111, 15], fill="#1b1428")
+    for x in (97, 101, 105, 109):
+        d.rectangle([x, 0, x + 1, 15], fill="#8a8fa8")
+    d.rectangle([96, 0, 111, 1], fill="#5a5f78")
+    d.rectangle([96, 14, 111, 15], fill="#5a5f78")
     img.save(SPRITES / "bloques.png")
 
 
@@ -260,8 +319,9 @@ def generar_objetos():
     pintar(img, corazon, {"r": "#4a3f55", "w": "#4a3f55"}, dx=16)
     img.save(SPRITES / "items.png")
 
-    # proyectiles.png (8x8): 0 mirada, 1 corcho, 2 orbe, 3 tiza, 4 dado, 5 golpe
-    img = Image.new("RGBA", (48, 8), (0, 0, 0, 0))
+    # proyectiles.png (8x8): 0 mirada, 1 corcho, 2 orbe, 3 tiza, 4 dado, 5 golpe,
+    #                         6 pescado, 7 cupcake, 8 empanada
+    img = Image.new("RGBA", (72, 8), (0, 0, 0, 0))
     formas = [
         (["........", "........", ".rrrrr..", "rRRRRRRr", "rRRRRRRr", ".rrrrr..", "........", "........"],
          {"r": "#e0242b", "R": "#ff8a8a"}),
@@ -275,6 +335,12 @@ def generar_objetos():
          {"w": "#ffffff"}),
         (["...ww...", ".....w..", "......w.", "......w.", "......w.", "......w.", ".....w..", "...ww..."],
          {"w": "#ffffff"}),
+        (["........", ".kkkk.k.", "kbbbbkbk", "kbkbbbbk", "kbbbbkbk", ".kkkk.k.", "........", "........"],
+         {"b": "#7fa8d8"}),
+        (["...rr...", "..kppk..", ".kppppk.", "kppwpppk", "kkkkkkkk", ".kycyck.", ".kcycyk.", "..kkkk.."],
+         {"r": "#e8384f", "p": "#ff9ecf", "w": "#ffffff", "y": "#e8b07a", "c": "#c08a52"}),
+        (["........", "........", "...kkk..", "..kyyyk.", ".kyyyyyk", "kyzyzyzk", ".kkkkkk.", "........"],
+         {"y": "#e8b45a", "z": "#b07a2a"}),
     ]
     for i, (filas, pal) in enumerate(formas):
         pintar(img, filas, pal, dx=i * 8)
@@ -288,6 +354,34 @@ def generar_objetos():
     d.polygon([(5, 3), (15, 7), (5, 11)], fill="#e8384f")
     d.point((9, 7), fill="#ffd23f")
     img.save(SPRITES / "meta.png")
+
+    # vigilante.png (16x16 x2): el "Supervisor", 0 = mirando, 1 = confundido
+    img = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in range(2):
+        ox = i * 16
+        d.ellipse([ox + 1, 3, ox + 14, 12], fill="#ffffff", outline=CONTORNO)
+        if i == 0:
+            d.ellipse([ox + 5, 4, ox + 10, 11], fill="#e8384f")
+            d.rectangle([ox + 7, 6, ox + 8, 9], fill=CONTORNO)
+            d.point((ox + 6, 5), fill="#ffffff")
+        else:
+            d.line([ox + 3, 8, ox + 12, 8], fill=CONTORNO)
+    for (x, y) in [(5, 0), (6, 0), (7, 0), (8, 1), (7, 2), (6, 3), (6, 5)]:
+        img.putpixel((16 + x + 6, y), hex_a_rgba("#ffd166"))
+    img.save(SPRITES / "vigilante.png")
+
+    # control.png (16x16 x2): farol de punto de control, 0 = apagado, 1 = encendido
+    img = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i, luz in enumerate(["#6b6b7b", "#ffd23f"]):
+        ox = i * 16
+        d.rectangle([ox + 7, 6, ox + 8, 15], fill="#8b5a2b")
+        d.rectangle([ox + 4, 0, ox + 11, 6], fill=CONTORNO)
+        d.rectangle([ox + 5, 1, ox + 10, 5], fill=luz)
+        if i == 1:
+            d.point((ox + 6, 2), fill="#ffffff")
+    img.save(SPRITES / "control.png")
 
 
 # --------------------------------------------------------------------- fondo

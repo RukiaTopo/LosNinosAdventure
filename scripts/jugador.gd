@@ -6,6 +6,7 @@ extends CharacterBody2D
 
 signal vida_cambiada(actual: int, maxima: int)
 signal super_cambiado(proporcion: float)  # 1.0 = listo para usar
+signal murio
 
 const GRAVEDAD := 760.0
 const CAIDA_MAXIMA := 340.0
@@ -13,6 +14,7 @@ const TIEMPO_COYOTE := 0.1        # margen para saltar justo después de un bord
 const TIEMPO_BUFFER_SALTO := 0.12 # margen para pulsar salto antes de tocar suelo
 const TIEMPO_INVULNERABLE := 1.2
 const ENFRIAMIENTO_ATAQUE := 0.35
+const VELOCIDAD_TREPAR := 85.0
 
 ## Ajustes de cada ataque básico (clave = id en personajes.json).
 const ATAQUES := {
@@ -24,6 +26,10 @@ const ATAQUES := {
 	"tirada_dados": {"cuadro": 4, "velocidad": 190.0, "duracion": 0.8, "dano": 1,
 		"d20": true, "gira": true},
 	"mochilazo": {"cuerpo_a_cuerpo": true, "dano": 2},
+	"bocadito_rico": {"cuadros": [6, 7, 8], "velocidad": 150.0, "duracion": 1.5, "dano": 2,
+		"gravedad": 500.0, "impulso": -160.0},
+	"codigo_binario": {"textos": ["01", "10", "{ }", "101", "0x1"], "velocidad": 230.0,
+		"duracion": 0.8, "dano": 1},
 }
 
 ## Enfriamiento y duración (segundos) de cada súper poder.
@@ -34,6 +40,8 @@ const SUPERS := {
 	"paper_definitivo": {"enfriamiento": 6.0, "duracion": 0.0},
 	"camuflaje": {"enfriamiento": 6.0, "duracion": 3.0},
 	"escarbar": {"enfriamiento": 0.2, "duracion": 0.0},
+	"consulta_veterinaria": {"enfriamiento": 12.0, "duracion": 1.5},
+	"duda_existencial": {"enfriamiento": 10.0, "duracion": 0.0},
 }
 
 const SIMBOLOS_CIENCIA := ["π", "Σ", "σ", "μ", "β", "Δ", "χ²", "R²", "p<0.05",
@@ -59,6 +67,9 @@ var _enfriamiento_ataque := 0.0
 var _enfriamiento_super := 0.0
 var _poder_activo := 0.0  # segundos que le quedan al súper activo
 var _bloqueo_control := 0.0
+var _trepando := false
+var _quieto := 0.0          # para la siesta de Mariel
+var _siete_vidas_usada := false
 var _muerto := false
 var _gano := false
 
@@ -78,6 +89,7 @@ func _ready() -> void:
 	add_child(_sprite)
 	aplicar_personaje(Juego.personaje_actual())
 	vida = vida_maxima
+	vida_cambiada.emit(vida, vida_maxima)
 	Juego.personaje_cambiado.connect(_al_cambiar_personaje)
 
 
@@ -91,7 +103,7 @@ func aplicar_personaje(d: Dictionary) -> void:
 	var proporcion := float(vida) / float(maxi(vida_maxima, 1))
 	vida_maxima = int(stats["vida"]) + (1 if pasiva() == "aguante" else 0)
 	vida = clampi(ceili(proporcion * vida_maxima), 1, vida_maxima)
-	_sprite.sprite_frames = _animaciones(d["id"])
+	_sprite.sprite_frames = animaciones(d["id"])
 	_sprite.play("quieto")
 	vida_cambiada.emit(vida, vida_maxima)
 	super_cambiado.emit(1.0)
@@ -105,7 +117,17 @@ func id_super() -> String:
 	return datos["habilidad"]["id"]
 
 
+func super_activo(id: String) -> bool:
+	return _poder_activo > 0.0 and id_super() == id
+
+
+func esta_camuflado() -> bool:
+	return super_activo("camuflaje")
+
+
 func _al_cambiar_personaje(d: Dictionary) -> void:
+	if _muerto:
+		return
 	_terminar_super()
 	_enfriamiento_super = 0.0
 	aplicar_personaje(d)
@@ -113,7 +135,7 @@ func _al_cambiar_personaje(d: Dictionary) -> void:
 	Efectos.texto_flotante(get_parent(), global_position + Vector2(0, -12), d["nombre"])
 
 
-static func _animaciones(id: String) -> SpriteFrames:
+static func animaciones(id: String) -> SpriteFrames:
 	if _cache_animaciones.has(id):
 		return _cache_animaciones[id]
 	var hoja: Texture2D = load("res://assets/sprites/personajes/%s.png" % id)
@@ -136,6 +158,10 @@ static func _agregar_animacion(sf: SpriteFrames, hoja: Texture2D, nombre: String
 		sf.add_frame(nombre, at)
 
 
+func _nivel() -> Node:
+	return get_tree().get_first_node_in_group("nivel")
+
+
 # --------------------------------------------------------------- movimiento
 func _physics_process(delta: float) -> void:
 	if _muerto or _gano:
@@ -149,7 +175,7 @@ func _physics_process(delta: float) -> void:
 	_revisar_cambio_de_personaje()
 
 	var eje := Input.get_axis("izquierda", "derecha")
-	var rodando := id_super() == "caparazon_viajero" and _poder_activo > 0.0
+	var rodando := super_activo("caparazon_viajero")
 
 	# Movimiento horizontal
 	if rodando:
@@ -163,12 +189,10 @@ func _physics_process(delta: float) -> void:
 	# Gravedad
 	velocity.y = minf(velocity.y + GRAVEDAD * delta, CAIDA_MAXIMA)
 
-	# Pasivas en el aire
+	# Pasivas de movimiento
 	if pasiva() == "aleteo" and Input.is_action_pressed("saltar") and velocity.y > 0.0:
 		velocity.y = minf(velocity.y, 45.0)  # Pavito planea
-	var en_pared := pasiva() == "trepar" and is_on_wall_only() and not is_on_floor()
-	if en_pared and eje != 0.0 and signf(eje) == -signf(get_wall_normal().x):
-		velocity.y = minf(velocity.y, 40.0)  # Chivo se desliza por la pared
+	_trepar(eje)
 
 	# Salto
 	if is_on_floor():
@@ -176,19 +200,14 @@ func _physics_process(delta: float) -> void:
 		_saltos_extra = 1 if pasiva() == "doble_salto" else 0
 	if Input.is_action_just_pressed("saltar"):
 		_buffer_salto = TIEMPO_BUFFER_SALTO
-	if _buffer_salto > 0.0:
+	if _buffer_salto > 0.0 and not _trepando:
 		if _tiempo_coyote > 0.0:
 			_saltar(1.0)
-		elif en_pared:
-			_saltar(0.9)  # salto de pared: mucho hacia arriba, poco hacia afuera
-			velocity.x = get_wall_normal().x * 90.0
-			mirando = 1 if get_wall_normal().x > 0.0 else -1
-			_bloqueo_control = 0.12
 		elif _saltos_extra > 0:
 			_saltos_extra -= 1
 			_saltar(0.85)
 			Efectos.polvo(get_parent(), global_position + Vector2(0, 8), Color.WHITE, 4)
-	if Input.is_action_just_released("saltar") and velocity.y < 0.0:
+	if Input.is_action_just_released("saltar") and velocity.y < 0.0 and not _trepando:
 		velocity.y *= 0.5  # salto corto si sueltas el botón
 
 	# Ataques
@@ -198,22 +217,40 @@ func _physics_process(delta: float) -> void:
 		_usar_super()
 
 	move_and_slide()
+	_revisar_entorno()
 	_animar(delta)
+	_siesta(delta, eje)
 
 	if global_position.y > limite_caida:
 		morir()
+
+
+## Chivo: empuja contra una pared y mantén "saltar" para escalarla.
+func _trepar(eje: float) -> void:
+	var estaba_trepando := _trepando
+	_trepando = false
+	if pasiva() != "trepar" or not is_on_wall() or eje == 0.0:
+		if estaba_trepando and not is_on_floor():
+			velocity.y = minf(velocity.y, -170.0)  # impulso final para subir al borde
+		return
+	if signf(eje) != -signf(get_wall_normal().x):
+		return
+	if Input.is_action_pressed("saltar"):
+		_trepando = true
+		velocity.y = -VELOCIDAD_TREPAR
+	elif velocity.y > 0.0:
+		velocity.y = minf(velocity.y, 40.0)  # se desliza despacio
 
 
 func _saltar(factor: float) -> void:
 	velocity.y = -fuerza_salto * factor
 	_buffer_salto = 0.0
 	_tiempo_coyote = 0.0
+	Juego.sonido("salto")
 
 
 func _multiplicador_velocidad() -> float:
-	if id_super() == "despertar_milenario" and _poder_activo > 0.0:
-		return 1.25
-	return 1.0
+	return 1.25 if super_activo("despertar_milenario") else 1.0
 
 
 func _actualizar_temporizadores(delta: float) -> void:
@@ -239,14 +276,29 @@ func _revisar_cambio_de_personaje() -> void:
 		Juego.cambiar_personaje(1)
 	elif Input.is_action_just_pressed("personaje_anterior"):
 		Juego.cambiar_personaje(-1)
-	for i in 6:
+	for i in Juego.MAX_PERSONAJES:
 		if Input.is_action_just_pressed("personaje_%d" % (i + 1)):
 			Juego.elegir_personaje(i)
 
 
+## Sellos malditos (Conejito) y pinchos (Tortugo).
+func _revisar_entorno() -> void:
+	var nivel := _nivel()
+	if nivel == null:
+		return
+	if super_activo("despertar_milenario"):
+		for desfase in [Vector2(mirando * 10, -5), Vector2(mirando * 10, 4),
+				Vector2(0, -10), Vector2(0, 12), Vector2(-mirando * 10, 0)]:
+			nivel.romper_sello(global_position + desfase)
+	if nivel.es_pincho(global_position + Vector2(0, 5)) and not super_activo("caparazon_viajero"):
+		recibir_dano(1, global_position + Vector2(-mirando * 10, 0))
+		if not _muerto:
+			nivel.volver_a_control(self, "¡Ay, pinchos!")
+
+
 func _animar(delta: float) -> void:
 	_sprite.flip_h = mirando < 0
-	if id_super() == "caparazon_viajero" and _poder_activo > 0.0:
+	if super_activo("caparazon_viajero"):
 		_sprite.rotation += mirando * 20.0 * delta
 	if not is_on_floor():
 		_sprite.play("saltar")
@@ -256,9 +308,23 @@ func _animar(delta: float) -> void:
 		_sprite.play("quieto")
 
 
+## Mariel: si se queda quieta 3 segundos se duerme y recupera vida.
+func _siesta(delta: float, eje: float) -> void:
+	if pasiva() != "siesta_filosofica" or eje != 0.0 or not is_on_floor() or vida >= vida_maxima:
+		_quieto = 0.0
+		return
+	_quieto += delta
+	if _quieto >= 3.0:
+		_quieto = 0.0
+		vida += 1
+		vida_cambiada.emit(vida, vida_maxima)
+		_texto("Zzz... +1 vida", Color("cfe8ff"))
+
+
 # ------------------------------------------------------------ ataque básico
 func _atacar() -> void:
 	_enfriamiento_ataque = ENFRIAMIENTO_ATAQUE
+	Juego.sonido("ataque")
 	var cfg: Dictionary = ATAQUES.get(datos["ataque_basico"]["id"], ATAQUES["tizazo"])
 	if cfg.get("cuerpo_a_cuerpo", false):
 		_golpe_cuerpo_a_cuerpo(cfg["dano"])
@@ -302,6 +368,16 @@ func _enemigos_en_rectangulo(centro: Vector2, tamano: Vector2) -> Array:
 	return resultado
 
 
+func _enemigos_en_pantalla() -> Array:
+	var centro := get_viewport().get_camera_2d().get_screen_center_position()
+	var lista := []
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		var dist: Vector2 = (e.global_position - centro).abs()
+		if dist.x < 175.0 and dist.y < 100.0:
+			lista.append(e)
+	return lista
+
+
 # -------------------------------------------------------------- súper poder
 func _usar_super() -> void:
 	var id := id_super()
@@ -323,6 +399,18 @@ func _usar_super() -> void:
 		"camuflaje":
 			modulate.a = 0.35
 			_texto("Camuflaje...", Color("cfe8ff"))
+		"consulta_veterinaria":
+			vida = vida_maxima
+			vida_cambiada.emit(vida, vida_maxima)
+			_invulnerable = maxf(_invulnerable, 1.5)
+			_texto("¡Paciente dado de alta!", Color("06d6a0"))
+			Efectos.polvo(get_parent(), global_position, Color("ff9ecf"), 12)
+		"duda_existencial":
+			_texto("¿Y si nada existe?", Color("cfe8ff"))
+			for e in _enemigos_en_pantalla():
+				if e.has_method("congelar"):
+					e.congelar(4.0)
+	Juego.sonido("escarbar" if id == "escarbar" else "super")
 	_enfriamiento_super = cfg["enfriamiento"]
 	_poder_activo = cfg["duracion"]
 	super_cambiado.emit(0.0)
@@ -341,7 +429,7 @@ func _texto(texto: String, color := Color.WHITE) -> void:
 
 ## Topo: escarba la tierra blanda de enfrente (o de abajo si mantienes "abajo").
 func _escarbar() -> bool:
-	var nivel := get_tree().get_first_node_in_group("nivel")
+	var nivel := _nivel()
 	if nivel == null:
 		return false
 	var objetivo := global_position + Vector2(mirando * 12, 1)
@@ -353,12 +441,7 @@ func _escarbar() -> bool:
 ## Chivo: lluvia de datos científicos de colores contra los enemigos en pantalla.
 func _paper_definitivo() -> void:
 	_texto("¡PAPER DEFINITIVO!", Color("b388ff"))
-	var centro := get_viewport().get_camera_2d().get_screen_center_position()
-	var objetivos := []
-	for e in get_tree().get_nodes_in_group("enemigos"):
-		var dist: Vector2 = (e.global_position - centro).abs()
-		if dist.x < 175.0 and dist.y < 100.0:
-			objetivos.append(e)
+	var objetivos := _enemigos_en_pantalla()
 	var padre := get_parent()
 	for i in 16:
 		var color := Color(COLORES_CIENCIA[i % COLORES_CIENCIA.size()])
@@ -402,7 +485,7 @@ func _auditoria() -> void:
 
 
 # ------------------------------------------------------------ daño y muerte
-## Lo llaman los enemigos mientras se tocan con el jugador.
+## Lo llaman los enemigos y jefas mientras se tocan con el jugador.
 func tocar_enemigo(enemigo: Node2D) -> void:
 	if _muerto or _gano:
 		return
@@ -413,7 +496,7 @@ func tocar_enemigo(enemigo: Node2D) -> void:
 				return
 			"camuflaje":
 				return
-	# Saltar encima del enemigo lo derrota
+	# Saltar encima del enemigo lo derrota (a las jefas solo les hace daño)
 	if velocity.y > 20.0 and global_position.y < enemigo.global_position.y - 6.0:
 		enemigo.recibir_dano(99)
 		velocity.y = -fuerza_salto * 0.6
@@ -425,10 +508,15 @@ func recibir_dano(cantidad: int, desde: Vector2) -> void:
 	if _invulnerable > 0.0 or _muerto or _gano:
 		return
 	vida -= cantidad
+	if vida <= 0 and pasiva() == "siete_vidas" and not _siete_vidas_usada:
+		_siete_vidas_usada = true
+		vida = 1
+		_texto("¡Siete vidas!", Color("ffd166"))
 	vida_cambiada.emit(vida, vida_maxima)
 	if vida <= 0:
 		morir()
 		return
+	Juego.sonido("dano")
 	_invulnerable = TIEMPO_INVULNERABLE
 	var lado := signf(global_position.x - desde.x)
 	velocity = Vector2((lado if lado != 0.0 else -mirando) * 150.0, -180.0)
@@ -441,12 +529,38 @@ func morir() -> void:
 	_muerto = true
 	vida = 0
 	vida_cambiada.emit(vida, vida_maxima)
+	Juego.sonido("dano")
 	_terminar_super()
 	_sprite.flip_v = true
 	velocity = Vector2(0, -220)
 	collision_mask = 0  # cae a través del suelo
+	murio.emit()
 	await get_tree().create_timer(1.3).timeout
-	Juego.reiniciar_nivel()
+	var nivel := _nivel()
+	if nivel:
+		nivel.reaparecer_jugador()
+	else:
+		Juego.reiniciar_nivel()
+
+
+## Vuelve a la vida en el último punto de control.
+func reaparecer(pos: Vector2) -> void:
+	_muerto = false
+	collision_mask = 1
+	_sprite.flip_v = false
+	global_position = pos
+	velocity = Vector2.ZERO
+	vida = vida_maxima
+	vida_cambiada.emit(vida, vida_maxima)
+	_invulnerable = 1.0
+	_terminar_super()
+
+
+## Teletransporte al punto de control (pinchos, Supervisor...).
+func teletransportar(pos: Vector2) -> void:
+	global_position = pos
+	velocity = Vector2.ZERO
+	_terminar_super()
 
 
 func ganar() -> void:

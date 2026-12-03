@@ -1,0 +1,239 @@
+"""Compone y sintetiza la música 8-bit y los efectos de sonido del juego.
+
+Uso (desde la carpeta del proyecto):
+    python3 tools/generar_musica.py
+
+Necesita numpy y ffmpeg (para convertir la música a .ogg).
+Toda la música es original, compuesta nota por nota en este archivo.
+"""
+from pathlib import Path
+import subprocess
+import wave
+
+import numpy as np
+
+RAIZ = Path(__file__).resolve().parent.parent
+AUDIO = RAIZ / "assets" / "audio"
+SR = 32000  # frecuencia de muestreo
+
+
+def frecuencia(midi):
+    return 440.0 * 2 ** ((midi - 69) / 12)
+
+
+# ------------------------------------------------------------- osciladores
+def cuadrada(f, dur, ciclo=0.5):
+    t = np.arange(int(SR * dur)) / SR
+    return np.where((t * f) % 1.0 < ciclo, 1.0, -1.0)
+
+
+def triangular(f, dur):
+    t = np.arange(int(SR * dur)) / SR
+    return 2 * np.abs(2 * ((t * f) % 1.0) - 1) - 1
+
+
+def ruido(dur, semilla=0):
+    return np.random.default_rng(semilla).uniform(-1, 1, int(SR * dur))
+
+
+def envolvente(n, ataque=0.005, caida=0.6):
+    """Ataque corto y caída exponencial suave (sonido tipo consola)."""
+    t = np.arange(n) / SR
+    env = np.exp(-t * (1.0 / max(caida, 1e-3)))
+    a = int(SR * ataque)
+    if a > 0:
+        env[:a] *= np.linspace(0, 1, a)
+    rel = min(int(SR * 0.01), n)
+    env[n - rel:] *= np.linspace(1, 0, rel)
+    return env
+
+
+def barrido(f0, f1, dur, forma="cuadrada", ciclo=0.5):
+    n = int(SR * dur)
+    f = np.linspace(f0, f1, n)
+    fase = np.cumsum(f) / SR
+    if forma == "cuadrada":
+        return np.where(fase % 1.0 < ciclo, 1.0, -1.0)
+    return 2 * np.abs(2 * (fase % 1.0) - 1) - 1
+
+
+# ---------------------------------------------------------------- secuenciador
+def pista(notas, paso, voz, volumen, caida=0.5, ciclo=0.5):
+    """notas: lista de (midi o None, duración en semicorcheas)."""
+    total = sum(d for _, d in notas)
+    out = np.zeros(int(SR * paso * total) + SR)
+    pos = 0
+    for midi, d in notas:
+        dur = paso * d
+        if midi is not None:
+            if voz == "cuadrada":
+                s = cuadrada(frecuencia(midi), dur * 0.95, ciclo)
+            else:
+                s = triangular(frecuencia(midi), dur * 0.95)
+            s = s * envolvente(len(s), caida=caida) * volumen
+            i = int(SR * paso * pos)
+            out[i:i + len(s)] += s
+        pos += d
+    return out[: int(SR * paso * total)]
+
+
+def bateria(patron, compases, paso, volumen=0.35):
+    """patron: dict con listas de posiciones (0-15) para bombo, caja y platillo."""
+    largo = int(SR * paso * 16 * compases)
+    out = np.zeros(largo + SR)
+    bombo = barrido(150, 40, 0.12, "triangular") * envolvente(int(SR * 0.12), caida=0.05)
+    caja = ruido(0.1, 1) * envolvente(int(SR * 0.1), caida=0.04)
+    plat = ruido(0.03, 2) * envolvente(int(SR * 0.03), caida=0.01) * 0.4
+    for c in range(compases):
+        for nombre, sonido in (("bombo", bombo), ("caja", caja), ("plat", plat)):
+            for p in patron.get(nombre, []):
+                i = int(SR * paso * (c * 16 + p))
+                out[i:i + len(sonido)] += sonido * volumen
+    return out[:largo]
+
+
+def acordes_arpegio(acordes, paso, volumen):
+    """acordes: lista de (lista de notas, semicorcheas). Arpegio en semicorcheas."""
+    notas = []
+    for tonos, d in acordes:
+        for i in range(d):
+            notas.append((tonos[i % len(tonos)] + 12, 1))
+    return pista(notas, paso, "cuadrada", volumen, caida=0.08, ciclo=0.125)
+
+
+def bajo(acordes, paso, volumen, pulso=2):
+    notas = []
+    for tonos, d in acordes:
+        raiz = tonos[0] - 12
+        for i in range(d // pulso):
+            notas.append((raiz + (12 if i % 2 else 0), pulso))
+    return pista(notas, paso, "triangular", volumen, caida=0.3)
+
+
+def mezclar(*capas):
+    n = min(len(c) for c in capas)
+    m = sum(c[:n] for c in capas)
+    return m / max(1.0, np.max(np.abs(m)) / 0.9)
+
+
+def guardar_wav(ruta, datos):
+    datos = np.clip(datos, -1, 1)
+    with wave.open(str(ruta), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((datos * 32000).astype("<i2").tobytes())
+
+
+def guardar_ogg(nombre, datos):
+    tmp = AUDIO / f"_{nombre}.wav"
+    guardar_wav(tmp, datos)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp),
+                    "-c:a", "libvorbis", "-q:a", "5", str(AUDIO / f"{nombre}.ogg")], check=True)
+    tmp.unlink()
+
+
+# ---------------------------------------------------------------- canciones
+C, Am, F, G, Em, Dm, E = ([60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65],
+                          [55, 59, 62, 67], [52, 55, 59, 64], [50, 53, 57, 62], [52, 56, 59, 64])
+
+
+def tema_nivel():
+    """'¡Vamos, Ñiños!' — Do mayor, 150 BPM, alegre."""
+    paso = 60 / 150 / 4
+    melodia = [
+        (76, 4), (79, 4), (84, 4), (79, 4),
+        (81, 6), (79, 2), (76, 4), (72, 4),
+        (77, 4), (81, 4), (84, 6), (81, 2),
+        (83, 4), (81, 2), (79, 2), (74, 8),
+        (76, 2), (76, 2), (79, 4), (84, 4), (88, 4),
+        (86, 4), (84, 4), (81, 4), (76, 4),
+        (77, 4), (81, 4), (79, 4), (83, 4),
+        (84, 12), (None, 4),
+        (81, 2), (84, 2), (81, 2), (77, 2), (72, 4), (77, 4),
+        (83, 2), (86, 2), (83, 2), (79, 2), (74, 4), (79, 4),
+        (79, 4), (83, 4), (88, 4), (86, 4),
+        (84, 6), (83, 2), (81, 8),
+        (77, 2), (79, 2), (81, 4), (84, 4), (81, 4),
+        (83, 4), (86, 4), (91, 4), (89, 4),
+        (89, 4), (86, 4), (83, 4), (79, 4),
+        (84, 8), (79, 4), (72, 4),
+    ]
+    acordes = [(C, 16), (Am, 16), (F, 16), (G, 16), (C, 16), (Am, 16), (F, 8), (G, 8), (C, 16),
+               (F, 16), (G, 16), (Em, 16), (Am, 16), (F, 16), (G, 16), (Dm, 8), (G, 8), (C, 16)]
+    compases = 16
+    return mezclar(
+        pista(melodia, paso, "cuadrada", 0.30, caida=0.35),
+        acordes_arpegio(acordes, paso, 0.10),
+        bajo(acordes, paso, 0.40),
+        bateria({"bombo": [0, 6, 8], "caja": [4, 12], "plat": [0, 2, 4, 6, 8, 10, 12, 14]},
+                compases, paso, 0.30),
+    )
+
+
+def tema_jefe():
+    """'Clau y Mariel' — La menor, 172 BPM, intenso."""
+    paso = 60 / 172 / 4
+    frase = [
+        (81, 2), (81, 2), (84, 2), (81, 2), (88, 4), (86, 4),
+        (84, 4), (81, 4), (77, 4), (81, 4),
+        (83, 2), (83, 2), (86, 2), (83, 2), (91, 4), (89, 4),
+        (88, 8), (80, 4), (83, 4),
+        (81, 4), (88, 4), (93, 4), (91, 4),
+        (89, 4), (88, 4), (84, 4), (81, 4),
+        (86, 4), (89, 4), (93, 4), (89, 4),
+        (92, 4), (88, 4), (83, 4), (80, 4),
+    ]
+    grave = [(n - 12 if n else None, d) for n, d in frase[:19]] + frase[19:]
+    melodia = frase + grave
+    vuelta = [(Am, 16), (F, 16), (G, 16), (E, 16), (Am, 16), (F, 16), (Dm, 16), (E, 16)]
+    acordes = vuelta * 2
+    return mezclar(
+        pista(melodia, paso, "cuadrada", 0.30, caida=0.25, ciclo=0.25),
+        acordes_arpegio(acordes, paso, 0.10),
+        bajo(acordes, paso, 0.45, pulso=1),
+        bateria({"bombo": [0, 4, 8, 10, 12], "caja": [4, 12], "plat": list(range(0, 16, 2))},
+                16, paso, 0.32),
+    )
+
+
+def fanfarria():
+    """Jingle de victoria."""
+    paso = 60 / 150 / 4
+    melodia = [(79, 2), (84, 2), (88, 2), (91, 6), (88, 2), (91, 10)]
+    acordes = [(C, 24)]
+    return mezclar(pista(melodia, paso, "cuadrada", 0.35, caida=0.5),
+                   acordes_arpegio(acordes, paso, 0.12), bajo(acordes, paso, 0.4))
+
+
+# ------------------------------------------------------------ efectos (SFX)
+def sfx():
+    def env(s, caida):
+        return s * envolvente(len(s), caida=caida)
+
+    efectos = {
+        "salto": env(barrido(300, 650, 0.12, ciclo=0.5), 0.15) * 0.5,
+        "ataque": env(barrido(900, 350, 0.08, ciclo=0.25), 0.05) * 0.45,
+        "estrella": np.concatenate([env(cuadrada(frecuencia(83), 0.06), 0.1),
+                                    env(cuadrada(frecuencia(88), 0.14), 0.12)]) * 0.4,
+        "dano": (env(barrido(420, 110, 0.28), 0.2) * 0.5 + env(ruido(0.28, 3), 0.08) * 0.2),
+        "super": np.concatenate([env(cuadrada(frecuencia(n), 0.05, 0.25), 0.08)
+                                 for n in (72, 76, 79, 84, 88, 91)]) * 0.4,
+        "golpe": env(ruido(0.09, 4), 0.03) * 0.6,
+        "jefe_golpe": (env(barrido(200, 70, 0.15), 0.1) * 0.5 + env(ruido(0.15, 5), 0.05) * 0.4),
+        "control": np.concatenate([env(triangular(frecuencia(n), 0.08), 0.2)
+                                   for n in (79, 84, 88)]) * 0.6,
+        "alarma": np.concatenate([env(cuadrada(f, 0.12, 0.5), 0.3) for f in (880, 660, 880)]) * 0.35,
+        "escarbar": env(ruido(0.12, 6), 0.05) * 0.5,
+    }
+    for nombre, datos in efectos.items():
+        guardar_wav(AUDIO / f"{nombre}.wav", datos)
+
+
+if __name__ == "__main__":
+    AUDIO.mkdir(parents=True, exist_ok=True)
+    guardar_ogg("musica_nivel", tema_nivel())
+    guardar_ogg("musica_jefe", tema_jefe())
+    guardar_ogg("victoria", fanfarria())
+    sfx()
+    print("Audio generado en", AUDIO)

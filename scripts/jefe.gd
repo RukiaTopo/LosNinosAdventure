@@ -1,0 +1,246 @@
+class_name Jefe
+extends CharacterBody2D
+## Jefa de nivel (Clau o Mariel). Usa el sprite del personaje al doble de tamaño.
+## - Clau: salta hacia el jugador y lanza una lluvia de comida desde el aire.
+## - Mariel: dispara código binario; a veces le da flojera y se duerme
+##   (mientras duerme recibe el doble de daño).
+
+signal vida_cambiada(actual: int, maxima: int)
+signal derrotada(jefe: Jefe)
+
+const GRAVEDAD := 760.0
+const FRASES := {
+	"clau": ["¡A comer!", "¡Esto es por la Blanca!", "¡Hora de la vacuna!",
+		"¡Tirada de iniciativa!"],
+	"mariel": ["¿Y si nada existe?", "Pienso, luego... zzz", "Qué flojera pelear",
+		"En mi PC sí compila", "¿La jefa soy yo o eres tú?"],
+}
+
+var id := "clau"
+var nombre := "Clau"
+var vida_maxima := 16
+var vida := 16
+var activa := false
+var derrotada_ya := false
+
+var _sprite: AnimatedSprite2D
+var _zona: Area2D
+var _inicio := Vector2.ZERO
+var _reloj := 1.5
+var _invulnerable := 0.0
+var _congelada := 0.0
+var _durmiendo := 0.0
+var _enojada := false
+var _en_el_aire := false
+var _ya_lanzo := false
+
+
+func _ready() -> void:
+	add_to_group("jefes")
+	collision_layer = 4
+	collision_mask = 1
+	_inicio = position
+	add_child(_forma(Vector2(22, 26), Vector2(0, 3)))
+	_sprite = AnimatedSprite2D.new()
+	_sprite.sprite_frames = Jugador.animaciones(id)
+	_sprite.scale = Vector2(2, 2)
+	_sprite.play("quieto")
+	add_child(_sprite)
+	_zona = Area2D.new()
+	_zona.collision_layer = 0
+	_zona.collision_mask = 2
+	_zona.add_child(_forma(Vector2(20, 24), Vector2(0, 3)))
+	add_child(_zona)
+
+
+func _forma(tamano: Vector2, pos: Vector2) -> CollisionShape2D:
+	var forma := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = tamano
+	forma.shape = rect
+	forma.position = pos
+	return forma
+
+
+func activar() -> void:
+	activa = true
+	add_to_group("enemigos")  # así le afectan el Paper Definitivo y la Duda Existencial
+	_decir(FRASES[id].pick_random())
+
+
+func reiniciar() -> void:
+	activa = false
+	derrotada_ya = false
+	remove_from_group("enemigos")
+	position = _inicio
+	velocity = Vector2.ZERO
+	vida = vida_maxima
+	_enojada = false
+	_durmiendo = 0.0
+	_congelada = 0.0
+	visible = true
+	modulate = Color.WHITE
+	collision_layer = 4
+	_sprite.rotation = 0.0
+	vida_cambiada.emit(vida, vida_maxima)
+
+
+func _jugador() -> Jugador:
+	return get_tree().get_first_node_in_group("jugador")
+
+
+func _physics_process(delta: float) -> void:
+	velocity.y = minf(velocity.y + GRAVEDAD * delta, 340.0)
+	if not activa or derrotada_ya:
+		velocity.x = 0.0
+		move_and_slide()
+		return
+	_invulnerable -= delta
+	if _congelada > 0.0:
+		_congelada -= delta
+		if _congelada <= 0.0:
+			modulate = Color.WHITE
+		velocity.x = 0.0
+		move_and_slide()
+		return
+
+	var j := _jugador()
+	if j == null:
+		return
+	var hacia := signf(j.global_position.x - global_position.x)
+	if hacia != 0.0:
+		_sprite.flip_h = hacia < 0.0
+	var ritmo := 1.4 if _enojada else 1.0
+
+	if id == "clau":
+		_ia_clau(delta * ritmo, j, hacia)
+	else:
+		_ia_mariel(delta * ritmo, j, hacia)
+	move_and_slide()
+
+	for cuerpo in _zona.get_overlapping_bodies():
+		if cuerpo.has_method("tocar_enemigo") and _durmiendo <= 0.0:
+			cuerpo.tocar_enemigo(self)
+
+
+func _ia_clau(delta: float, j: Jugador, hacia: float) -> void:
+	if is_on_floor():
+		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
+		if _en_el_aire:
+			_en_el_aire = false
+			Efectos.polvo(get_parent(), global_position + Vector2(0, 14), Color.WHITE, 6)
+		_reloj -= delta
+		if _reloj <= 0.0:  # salta hacia el jugador
+			_reloj = randf_range(1.6, 2.4)
+			velocity = Vector2(hacia * randf_range(60, 110), -330.0)
+			_en_el_aire = true
+			_ya_lanzo = false
+			_sprite.play("saltar")
+		else:
+			_sprite.play("quieto")
+	elif not _ya_lanzo and velocity.y > -20.0:  # en lo más alto: lluvia de comida
+		_ya_lanzo = true
+		if randf() < 0.35:
+			_decir(FRASES["clau"].pick_random())
+		for i in (4 if _enojada else 3):
+			var p := ProyectilEnemigo.new()
+			p.cuadro = [6, 7, 8].pick_random()
+			p.gravedad = 400.0
+			var dx := j.global_position.x - global_position.x
+			p.velocidad = Vector2(dx * 0.9 + (i - 1) * 40.0, -60.0 - i * 20.0)
+			p.velocidad.x = clampf(p.velocidad.x, -200.0, 200.0)
+			p.position = position + Vector2(0, -10)
+			get_parent().add_child(p)
+
+
+func _ia_mariel(delta: float, j: Jugador, hacia: float) -> void:
+	if _durmiendo > 0.0:
+		_durmiendo -= delta
+		velocity.x = 0.0
+		_sprite.rotation = -0.4
+		if fmod(_durmiendo, 1.0) < delta:
+			_decir("Zzz...")
+		if _durmiendo <= 0.0:
+			_sprite.rotation = 0.0
+			_decir("¿Eh? ¿Qué me perdí?")
+		return
+	# Mantiene distancia: se aleja si estás cerca, se acerca si estás lejos
+	var dist := absf(j.global_position.x - global_position.x)
+	var objetivo := 0.0
+	if dist < 70.0:
+		objetivo = -hacia * 45.0
+	elif dist > 140.0:
+		objetivo = hacia * 45.0
+	velocity.x = move_toward(velocity.x, objetivo, 300.0 * delta)
+	_sprite.play("correr" if absf(velocity.x) > 5.0 else "quieto")
+	if is_on_wall() and is_on_floor():
+		velocity.y = -260.0
+	_reloj -= delta
+	if _reloj <= 0.0:
+		_reloj = randf_range(1.8, 2.6)
+		if randf() < 0.22 and not _enojada:  # le da flojera...
+			_durmiendo = 3.0
+			_decir("Qué flojera... zzz")
+			return
+		if randf() < 0.3:
+			_decir(FRASES["mariel"].pick_random())
+		for i in (3 if _enojada else 2):
+			var p := ProyectilEnemigo.new()
+			p.texto = ["01", "10", "{ }", "404", "NaN"].pick_random()
+			var dir := (j.global_position - global_position).normalized()
+			p.velocidad = dir.rotated((i - 0.5) * 0.25) * 130.0
+			p.position = position + Vector2(hacia * 12, -4)
+			get_parent().add_child(p)
+
+
+func _decir(texto: String) -> void:
+	Efectos.texto_flotante(get_parent(), global_position + Vector2(0, -30), texto,
+		Color("fff6d5"), 7)
+
+
+func recibir_dano(cantidad: int) -> void:
+	if not activa or derrotada_ya or _invulnerable > 0.0:
+		return
+	var dano := mini(cantidad, 3)  # los golpes "instantáneos" no la derrotan de una
+	if _durmiendo > 0.0:
+		dano *= 2
+		Efectos.texto_flotante(get_parent(), global_position + Vector2(0, -20), "¡x2!",
+			Color("ffd166"), 7)
+	vida = maxi(vida - dano, 0)
+	_invulnerable = 0.3
+	vida_cambiada.emit(vida, vida_maxima)
+	Juego.sonido("jefe_golpe")
+	_sprite.modulate = Color(4, 4, 4)
+	create_tween().tween_property(_sprite, "modulate", Color.WHITE, 0.15)
+	if vida <= 0:
+		_derrotar()
+
+
+func congelar(segundos: float) -> void:
+	if not activa or derrotada_ya:
+		return
+	_congelada = segundos * 0.6  # las jefas se recuperan antes
+	modulate = Color(0.6, 0.8, 1.0)
+	_decir("¿...?")
+
+
+func enojarse() -> void:
+	if derrotada_ya:
+		return
+	_enojada = true
+	_durmiendo = 0.0
+	_sprite.rotation = 0.0
+	_decir("¡Ahora sí me enojé!" if id == "clau" else "Ok, ahora es personal.")
+
+
+func _derrotar() -> void:
+	derrotada_ya = true
+	remove_from_group("enemigos")
+	collision_layer = 0
+	_sprite.rotation = 0.0
+	_decir("¡Me rindo! ¡Me uno a la pandilla!")
+	Efectos.polvo(get_parent(), global_position, Color.WHITE, 16)
+	var t := create_tween()
+	t.tween_property(self, "modulate:a", 0.0, 0.8).set_delay(0.6)
+	t.tween_callback(func(): visible = false)
+	derrotada.emit(self)

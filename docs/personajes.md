@@ -77,3 +77,27 @@ Los **ataques**, **habilidades** y **estadísticas** son una **propuesta inicial
 | Chivo    | 3 | 4 | 3 | Magia a distancia / escalar |
 | Cris     | 4 | 3 | 2 | Sigilo / a distancia |
 | Topo     | 3 | 2 | 3 | Excavar / subsuelo |
+
+---
+
+# Jefas del Nivel 1 (desbloqueables)
+
+Hay que derrotar a **las dos**. Al vencerlas se unen a la pandilla como personajes jugables (teclas 7 y 8).
+
+## 🐱 Clau — hermana pequeña de Chivo
+- **Sprite:** gata blanca como su hijita, la Blanca, con estetoscopio.
+- **Profesión:** médico veterinaria.
+- **Personalidad:** ama a los animales, los juegos de mesa y la comida rica.
+- **Como jefa:** salta hacia ti y desde el aire lanza una lluvia de comida.
+- **Ataque básico:** *Bocadito Rico*. Lanza comida en arco: pescaditos, cupcakes y empanadas.
+- **Súper poder:** *Consulta Veterinaria*. Se cura toda la vida y queda protegida un momento.
+- **Pasiva:** *Siete vidas*. Una vez por nivel, un golpe que la derrotaría la deja con 1 de vida.
+
+## 🐈 Mariel — mejor amiga de Clau desde los 5 años
+- **Sprite:** gata blanca con franjas grises en la cabecita, como su gata Isis.
+- **Profesión:** estudiante de Ingeniería en Informática.
+- **Personalidad:** filosófica y pajera.
+- **Como jefa:** dispara código binario; a veces le da flojera y se duerme (¡ahí recibe doble daño!).
+- **Ataque básico:** *Código Binario*. Dispara unos y ceros.
+- **Súper poder:** *Duda Existencial*. "¿Y si nada existe?": congela a todos los enemigos en pantalla.
+- **Pasiva:** *Siesta filosófica*. Si se queda quieta un rato, se duerme y recupera vida.

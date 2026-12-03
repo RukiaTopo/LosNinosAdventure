@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "personajes": [
     {
       "id": "conejito",
@@ -232,6 +232,96 @@
         "id": "modo_guarida",
         "nombre": "Modo Guarida",
         "descripcion": "Se esconde en un hoyo, invulnerable mientras está 'en casa'."
+      }
+    },
+    {
+      "id": "clau",
+      "nombre": "Clau",
+      "persona_real": "Clau (hermana pequeña de Chivo)",
+      "especie": "gata blanca (como su hijita, la Blanca)",
+      "profesion": "Médico Veterinaria",
+      "bloqueado": true,
+      "descripcion": "Ama a los animales, los juegos de mesa y la comida rica. Jefa del Nivel 1 junto a Mariel.",
+      "colores": {
+        "principal": "#FBFBFF",
+        "ojos": "#4CC9F0"
+      },
+      "stats": {
+        "velocidad": 4,
+        "salto": 4,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "siete_vidas",
+        "nombre": "Siete vidas",
+        "descripcion": "Una vez por nivel, un golpe que la derrotaría la deja con 1 de vida."
+      },
+      "ataque_basico": {
+        "id": "bocadito_rico",
+        "nombre": "Bocadito Rico",
+        "tipo": "proyectil_arco",
+        "descripcion": "Lanza comida rica en arco: pescaditos, cupcakes y empanadas."
+      },
+      "habilidad": {
+        "id": "consulta_veterinaria",
+        "nombre": "Consulta Veterinaria",
+        "tipo": "super",
+        "descripcion": "Se cura toda la vida y queda protegida un momento. ¡Paciente dado de alta!"
+      },
+      "como_jefa": {
+        "ataque": "Salta hacia ti y lanza una lluvia de comida desde el aire.",
+        "frases": [
+          "¡A comer!",
+          "¡Esto es por la Blanca!",
+          "¡Hora de la vacuna!",
+          "¡Tirada de iniciativa!"
+        ]
+      }
+    },
+    {
+      "id": "mariel",
+      "nombre": "Mariel",
+      "persona_real": "Mariel (mejor amiga de Clau desde los 5 años)",
+      "especie": "gata blanca con franjas grises en la cabeza (como Isis)",
+      "profesion": "Estudiante de Ingeniería en Informática",
+      "bloqueado": true,
+      "descripcion": "Filosófica y pajera. Jefa del Nivel 1 junto a Clau.",
+      "colores": {
+        "principal": "#F4F4F8",
+        "franjas": "#8D8D99",
+        "ojos": "#3FBF6F"
+      },
+      "stats": {
+        "velocidad": 3,
+        "salto": 4,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "siesta_filosofica",
+        "nombre": "Siesta filosófica",
+        "descripcion": "Si se queda quieta un rato, se echa una siesta y recupera vida."
+      },
+      "ataque_basico": {
+        "id": "codigo_binario",
+        "nombre": "Código Binario",
+        "tipo": "proyectil",
+        "descripcion": "Dispara unos y ceros (y alguna llave { })."
+      },
+      "habilidad": {
+        "id": "duda_existencial",
+        "nombre": "Duda Existencial",
+        "tipo": "super",
+        "descripcion": "Pregunta en voz alta '¿y si nada existe?' y todos los enemigos en pantalla se quedan congelados pensando."
+      },
+      "como_jefa": {
+        "ataque": "Dispara código binario; a veces le da flojera y se duerme (¡recibe doble daño!).",
+        "frases": [
+          "¿Y si nada existe?",
+          "Pienso, luego... zzz",
+          "Qué flojera pelear",
+          "En mi PC sí compila",
+          "¿La jefa soy yo o eres tú?"
+        ]
       }
     }
   ]

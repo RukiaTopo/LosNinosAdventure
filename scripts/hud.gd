@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
-## Interfaz en pantalla: vida, estrellas, personaje actual, carga del súper
-## y retratos de la pandilla.
+## Interfaz en pantalla: vida, estrellas, personaje actual, carga del súper,
+## retratos de la pandilla y barras de vida de las jefas.
 
 const ITEMS := preload("res://assets/sprites/items.png")
 const ANCHO := 320.0
@@ -9,13 +9,17 @@ const ANCHO := 320.0
 var _jugador: Jugador
 var _total_estrellas := 0
 var _caja_corazones: Control
+var _caja_retratos: Control
 var _texto_estrellas: Label
 var _nombre: Label
 var _detalle: Label
 var _barra: ColorRect
-var _retratos: Array[TextureRect] = []
+var _retratos := {}  # indice de personaje -> TextureRect
 var _mensaje: Label
 var _submensaje: Label
+var _aviso: Label
+var _caja_jefes: Control
+var _barras_jefes := {}
 
 
 func iniciar(jugador: Jugador, total_estrellas: int) -> void:
@@ -30,26 +34,16 @@ func iniciar(jugador: Jugador, total_estrellas: int) -> void:
 	_icono(Rect2(0, 0, 8, 8), Vector2(6, 15))
 	_texto_estrellas = _etiqueta(Vector2(16, 13), 60, 7)
 
-	# Retratos de la pandilla (arriba al centro)
-	var inicio_x := (ANCHO - 6 * 18) / 2.0
-	for i in Juego.personajes.size():
-		var t := TextureRect.new()
-		var at := AtlasTexture.new()
-		at.atlas = load("res://assets/sprites/personajes/%s.png" % Juego.personajes[i]["id"])
-		at.region = Rect2(0, 0, 16, 16)
-		t.texture = at
-		t.position = Vector2(inicio_x + i * 18, 3)
-		add_child(t)
-		_retratos.append(t)
-		var n := _etiqueta(Vector2(inicio_x + i * 18 + 11, 13), 8, 5)
-		n.text = str(i + 1)
+	_caja_retratos = Control.new()
+	add_child(_caja_retratos)
+	_crear_retratos()
 
 	# Personaje actual (arriba a la derecha)
-	_nombre = _etiqueta(Vector2(ANCHO - 106, 2), 100, 8, HORIZONTAL_ALIGNMENT_RIGHT)
-	_detalle = _etiqueta(Vector2(ANCHO - 156, 13), 150, 5, HORIZONTAL_ALIGNMENT_RIGHT)
+	_nombre = _etiqueta(Vector2(ANCHO - 70, 2), 64, 8, HORIZONTAL_ALIGNMENT_RIGHT)
+	_detalle = _etiqueta(Vector2(ANCHO - 186, 22), 180, 5, HORIZONTAL_ALIGNMENT_RIGHT)
 	var fondo_barra := ColorRect.new()
 	fondo_barra.color = Color("1b1428")
-	fondo_barra.position = Vector2(ANCHO - 56, 22)
+	fondo_barra.position = Vector2(ANCHO - 56, 14)
 	fondo_barra.size = Vector2(50, 4)
 	add_child(fondo_barra)
 	_barra = ColorRect.new()
@@ -58,9 +52,15 @@ func iniciar(jugador: Jugador, total_estrellas: int) -> void:
 	add_child(_barra)
 
 	var ayuda := _etiqueta(Vector2(0, 170), ANCHO, 5, HORIZONTAL_ALIGNMENT_CENTER)
-	ayuda.text = "A/D mover · Espacio saltar · J atacar · K súper · Q/E o 1-6 cambiar · R reiniciar"
+	ayuda.text = "A/D mover · Espacio saltar · J atacar · K súper · Q/E o 1-8 cambiar · R reiniciar"
 	ayuda.modulate.a = 0.75
 
+	_caja_jefes = Control.new()
+	_caja_jefes.visible = false
+	add_child(_caja_jefes)
+
+	_aviso = _etiqueta(Vector2(0, 40), ANCHO, 9, HORIZONTAL_ALIGNMENT_CENTER)
+	_aviso.size.y = 30
 	_mensaje = _etiqueta(Vector2(0, 64), ANCHO, 16, HORIZONTAL_ALIGNMENT_CENTER)
 	_submensaje = _etiqueta(Vector2(0, 88), ANCHO, 7, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -68,6 +68,7 @@ func iniciar(jugador: Jugador, total_estrellas: int) -> void:
 	jugador.super_cambiado.connect(_al_cambiar_super)
 	Juego.estrellas_cambiadas.connect(_al_cambiar_estrellas)
 	Juego.personaje_cambiado.connect(_al_cambiar_personaje)
+	Juego.personajes_desbloqueados.connect(_crear_retratos)
 	_al_cambiar_vida(jugador.vida, jugador.vida_maxima)
 	_al_cambiar_super(1.0)
 	_al_cambiar_estrellas(Juego.estrellas)
@@ -75,12 +76,12 @@ func iniciar(jugador: Jugador, total_estrellas: int) -> void:
 
 
 func _etiqueta(pos: Vector2, ancho: float, tamano: int,
-		alineacion := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+		alineacion := HORIZONTAL_ALIGNMENT_LEFT, padre: Node = self) -> Label:
 	var l := Efectos.etiqueta("", tamano, Color.WHITE)
 	l.horizontal_alignment = alineacion
 	l.position = pos
 	l.size = Vector2(ancho, tamano + 4)
-	add_child(l)
+	padre.add_child(l)
 	return l
 
 
@@ -93,6 +94,37 @@ func _icono(region: Rect2, pos: Vector2, padre: Node = self) -> TextureRect:
 	t.position = pos
 	padre.add_child(t)
 	return t
+
+
+## Retratos de los personajes disponibles (arriba al centro).
+func _crear_retratos() -> void:
+	for hijo in _caja_retratos.get_children():
+		hijo.queue_free()
+	_retratos.clear()
+	var disponibles := []
+	for i in Juego.personajes.size():
+		if Juego.esta_disponible(i):
+			disponibles.append(i)
+	var inicio_x := (ANCHO - disponibles.size() * 18) / 2.0 - 10.0
+	for n in disponibles.size():
+		var i: int = disponibles[n]
+		var t := TextureRect.new()
+		var at := AtlasTexture.new()
+		at.atlas = load("res://assets/sprites/personajes/%s.png" % Juego.personajes[i]["id"])
+		at.region = Rect2(0, 0, 16, 16)
+		t.texture = at
+		t.position = Vector2(inicio_x + n * 18, 3)
+		_caja_retratos.add_child(t)
+		_retratos[i] = t
+		var num := _etiqueta(Vector2(inicio_x + n * 18 + 11, 13), 8, 5,
+			HORIZONTAL_ALIGNMENT_LEFT, _caja_retratos)
+		num.text = str(i + 1)
+	_resaltar_retrato()
+
+
+func _resaltar_retrato() -> void:
+	for i in _retratos:
+		_retratos[i].modulate.a = 1.0 if i == Juego.indice_actual else 0.35
 
 
 func _al_cambiar_vida(actual: int, maxima: int) -> void:
@@ -115,11 +147,55 @@ func _al_cambiar_super(proporcion: float) -> void:
 func _al_cambiar_personaje(d: Dictionary) -> void:
 	_nombre.text = d["nombre"]
 	_detalle.text = "%s · Súper: %s" % [d["ataque_basico"]["nombre"], d["habilidad"]["nombre"]]
-	for i in _retratos.size():
-		_retratos[i].modulate.a = 1.0 if i == Juego.indice_actual else 0.35
+	_resaltar_retrato()
+
+
+# ------------------------------------------------------------------- jefas
+func mostrar_jefes(jefes: Array) -> void:
+	for hijo in _caja_jefes.get_children():
+		hijo.queue_free()
+	_caja_jefes.visible = true
+	for n in jefes.size():
+		var jefe: Jefe = jefes[n]
+		var x := 20.0 + n * 150.0
+		var nombre := _etiqueta(Vector2(x, 148), 130, 7, HORIZONTAL_ALIGNMENT_LEFT, _caja_jefes)
+		nombre.text = jefe.nombre
+		var fondo := ColorRect.new()
+		fondo.color = Color("1b1428")
+		fondo.position = Vector2(x, 159)
+		fondo.size = Vector2(130, 6)
+		_caja_jefes.add_child(fondo)
+		var barra := ColorRect.new()
+		barra.color = Color("ff5d8f") if jefe.id == "clau" else Color("3fbf6f")
+		barra.position = fondo.position + Vector2(1, 1)
+		barra.size = Vector2(128, 4)
+		_caja_jefes.add_child(barra)
+		if not jefe.has_meta("barra_hud"):
+			jefe.set_meta("barra_hud", true)
+			jefe.vida_cambiada.connect(_actualizar_barra_jefe.bind(n))
+		_barras_jefes[n] = barra
+
+
+func _actualizar_barra_jefe(actual: int, maxima: int, n: int) -> void:
+	var barra: ColorRect = _barras_jefes.get(n)
+	if is_instance_valid(barra):
+		barra.size.x = 128.0 * actual / maxima
+
+
+func ocultar_jefes() -> void:
+	_caja_jefes.visible = false
+
+
+func mostrar_aviso(texto: String) -> void:
+	_aviso.text = texto
+	_aviso.modulate.a = 1.0
+	var t := _aviso.create_tween()
+	t.tween_interval(3.0)
+	t.tween_property(_aviso, "modulate:a", 0.0, 0.8)
 
 
 func mostrar_mensaje(titulo: String, detalle: String) -> void:
+	_aviso.visible = false
 	_mensaje.text = titulo
 	_submensaje.text = detalle
 	_submensaje.size.y = 30

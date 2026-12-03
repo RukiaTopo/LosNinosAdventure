@@ -13,6 +13,7 @@ var _sprite: AnimatedSprite2D
 var _rayo_suelo: RayCast2D
 var _zona_contacto: Area2D
 var _derrotado := false
+var _congelado := 0.0
 
 
 func _ready() -> void:
@@ -59,6 +60,12 @@ func _forma(tamano: Vector2, pos: Vector2) -> CollisionShape2D:
 func _physics_process(delta: float) -> void:
 	if _derrotado:
 		return
+	if _congelado > 0.0:
+		_congelado -= delta
+		if _congelado <= 0.0:
+			_sprite.modulate = Color.WHITE
+			_sprite.play()
+		return
 	velocity.y = minf(velocity.y + 760.0 * delta, 340.0)
 	velocity.x = _direccion * velocidad
 	move_and_slide()
@@ -78,8 +85,10 @@ func recibir_dano(cantidad: int) -> void:
 	if _derrotado:
 		return
 	vida -= cantidad
+	Juego.sonido("golpe")
 	_sprite.modulate = Color(4, 4, 4)
-	create_tween().tween_property(_sprite, "modulate", Color.WHITE, 0.15)
+	create_tween().tween_property(_sprite, "modulate",
+		Color(0.6, 0.8, 1.0) if _congelado > 0.0 else Color.WHITE, 0.15)
 	if vida <= 0:
 		_derrotar()
 
@@ -96,3 +105,13 @@ func _derrotar() -> void:
 	t.tween_property(self, "scale", Vector2(1.4, 0.2), 0.15)
 	t.parallel().tween_property(self, "modulate:a", 0.0, 0.2)
 	t.tween_callback(queue_free)
+
+
+## Duda Existencial de Mariel: se queda quieto pensando.
+func congelar(segundos: float) -> void:
+	if _derrotado:
+		return
+	_congelado = segundos
+	_sprite.modulate = Color(0.6, 0.8, 1.0)
+	_sprite.pause()
+	Efectos.texto_flotante(get_parent(), global_position + Vector2(0, -10), "¿...?", Color("cfe8ff"), 6)

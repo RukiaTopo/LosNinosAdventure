@@ -7,15 +7,22 @@ const PASTO := Vector2i(0, 0)
 const TIERRA := Vector2i(1, 0)
 const SUELO := Vector2i(2, 0)
 const PLATAFORMA := Vector2i(3, 0)
+const SELLO := Vector2i(4, 0)
+const PINCHOS := Vector2i(5, 0)
+const REJA := Vector2i(6, 0)
 
 ## Textos de los carteles "i" del mapa, en orden de izquierda a derecha.
 const PISTAS := [
 	"← → moverse   Espacio: saltar",
 	"J / Z: ataque básico",
-	"¿Tierra blanda? Cambia a Topo (Q/E o 6)\ny escarba con K / X",
-	"Chivo trepa paredes: salta contra ella\ny vuelve a saltar",
+	"¿Tierra blanda? Cambia a Topo (6)\ny escarba con K / X",
+	"¡Muro alto! Chivo (4) trepa: empuja\ncontra la pared y mantén Espacio",
+	"Sello maldito: solo el Despertar Milenario\nde Conejito (1) lo rompe. ¡Tócalo!",
 	"Algo huele raro... la Auditoría de\nPavito (2) revela secretos",
+	"¡Pinchos! Tortugo (3) pasa rodando\ncon su Caparazón Viajero (K)",
+	"¡El Supervisor vigila! Cris (5) pasa\ncamuflado (K) sin que lo vea",
 	"¡Muchos Trámites! El Paper Definitivo\nde Chivo (4) los resuelve todos",
+	"Se escuchan maullidos... ¡prepárate!",
 ]
 
 @export_file("*.txt") var archivo_mapa := "res://niveles/nivel_01.txt"
@@ -24,10 +31,18 @@ var mapa: TileMapLayer
 var jugador: Jugador
 var hud: Hud
 var total_estrellas := 0
+var punto_control := Vector2.ZERO
+var jefes: Array[Jefe] = []
+
 var _ancho := 0
 var _alto := 0
 var _fondo: TextureRect
 var _camara: Camera2D
+var _columna_reja := -1
+var _pelea_activa := false
+var _pelea_ganada := false
+var _pos_meta := Vector2.ZERO
+var _hay_meta := false
 
 
 func _ready() -> void:
@@ -41,6 +56,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.iniciar(jugador, total_estrellas)
+	Juego.musica("nivel")
 
 
 func _process(_delta: float) -> void:
@@ -49,8 +65,13 @@ func _process(_delta: float) -> void:
 	if _camara:  # el fondo se mueve más lento que el nivel (efecto parallax)
 		var x := _camara.get_screen_center_position().x
 		_fondo.position.x = -fposmod(x * 0.3, 320.0)
+	# Entrada a la arena de las jefas
+	if _columna_reja >= 0 and not _pelea_activa and not _pelea_ganada and jugador \
+			and jugador.global_position.x > (_columna_reja + 3) * TAM:
+		_empezar_pelea()
 
 
+# --------------------------------------------------------------- construcción
 func _leer_mapa() -> PackedStringArray:
 	var filas := PackedStringArray()
 	for linea in FileAccess.get_file_as_string(archivo_mapa).split("\n"):
@@ -78,6 +99,10 @@ func _construir(filas: PackedStringArray) -> void:
 					mapa.set_cell(celda, 0, SUELO if arriba in ["#", "D"] else PASTO)
 				"D":
 					mapa.set_cell(celda, 0, TIERRA)
+				"M":
+					mapa.set_cell(celda, 0, SELLO)
+				"W":
+					mapa.set_cell(celda, 0, PINCHOS)
 				"-":
 					mapa.set_cell(celda, 0, PLATAFORMA)
 				"P":
@@ -92,22 +117,45 @@ func _construir(filas: PackedStringArray) -> void:
 					s.position = centro
 					add_child(s)
 					total_estrellas += 1
+				"C":
+					var c := PuntoControl.new()
+					c.position = centro
+					c.activado.connect(func(p): punto_control = p.global_position)
+					add_child(c)
+				"V":
+					var v := Vigilante.new()
+					v.position = centro
+					v.configurar(_alto * TAM)
+					add_child(v)
+				"A":
+					_columna_reja = x
+				"1", "2":
+					var jefe := Jefe.new()
+					jefe.id = "clau" if fila[x] == "1" else "mariel"
+					jefe.nombre = "Clau" if fila[x] == "1" else "Mariel"
+					jefe.position = centro
+					jefe.derrotada.connect(_jefa_derrotada)
+					add_child(jefe)
+					jefes.append(jefe)
 				"F":
-					var m := Meta.new()
-					m.position = centro + Vector2(0, -8)
-					m.alcanzada.connect(_nivel_completado)
-					add_child(m)
+					_pos_meta = centro + Vector2(0, -8)
+					_hay_meta = true
 				"i":
 					pistas.append(centro)
 
 	pistas.sort_custom(func(a, b): return a.x < b.x)
 	for i in mini(pistas.size(), PISTAS.size()):
 		var l := Efectos.etiqueta(PISTAS[i], 6, Color("fff6d5"))
-		l.size = Vector2(160, 20)
-		l.position = pistas[i] - Vector2(80, 14)
+		l.size = Vector2(170, 20)
+		l.position = pistas[i] - Vector2(85, 14)
 		l.modulate.a = 0.9
 		add_child(l)
 
+	# Sin arena de jefas, la meta aparece desde el principio
+	if _hay_meta and jefes.is_empty():
+		_crear_meta()
+
+	punto_control = inicio
 	jugador = Jugador.new()
 	jugador.position = inicio
 	jugador.limite_caida = _alto * TAM + 48
@@ -123,6 +171,14 @@ func _construir(filas: PackedStringArray) -> void:
 	jugador.add_child(_camara)
 
 
+func _crear_meta() -> void:
+	var m := Meta.new()
+	m.position = _pos_meta
+	m.alcanzada.connect(_nivel_completado)
+	add_child(m)
+	Efectos.polvo(self, _pos_meta, Color("ffd23f"), 12)
+
+
 func _crear_tileset() -> TileSet:
 	var ts := TileSet.new()
 	ts.tile_size = Vector2i(TAM, TAM)
@@ -133,8 +189,10 @@ func _crear_tileset() -> TileSet:
 	fuente.texture_region_size = Vector2i(TAM, TAM)
 	ts.add_source(fuente, 0)
 	var mitad := TAM / 2.0
-	for coords in [PASTO, TIERRA, SUELO, PLATAFORMA]:
+	for coords in [PASTO, TIERRA, SUELO, PLATAFORMA, SELLO, PINCHOS, REJA]:
 		fuente.create_tile(coords)
+		if coords == PINCHOS:
+			continue  # los pinchos no son sólidos: hacen daño al pisarlos
 		var datos := fuente.get_tile_data(coords, 0)
 		datos.add_collision_polygon(0)
 		var abajo := -mitad + 5 if coords == PLATAFORMA else mitad
@@ -157,16 +215,108 @@ func _crear_fondo() -> void:
 	capa.add_child(_fondo)
 
 
-## Lo usa Topo: borra un bloque de tierra blanda. Devuelve true si escarbó.
+# ----------------------------------------------------- consultas del jugador
+func _celda(pos_global: Vector2) -> Vector2i:
+	return mapa.local_to_map(mapa.to_local(pos_global))
+
+
+func _es(celda: Vector2i, tipo: Vector2i) -> bool:
+	return mapa.get_cell_source_id(celda) == 0 and mapa.get_cell_atlas_coords(celda) == tipo
+
+
+## Topo: borra un bloque de tierra blanda. Devuelve true si escarbó.
 func excavar(pos_global: Vector2) -> bool:
-	var celda := mapa.local_to_map(mapa.to_local(pos_global))
-	if mapa.get_cell_source_id(celda) != 0 or mapa.get_cell_atlas_coords(celda) != TIERRA:
+	var celda := _celda(pos_global)
+	if not _es(celda, TIERRA):
 		return false
 	mapa.erase_cell(celda)
 	Efectos.polvo(self, mapa.map_to_local(celda), Color("c08a52"), 10)
 	return true
 
 
+## Conejito (en Despertar Milenario): rompe un sello maldito.
+func romper_sello(pos_global: Vector2) -> void:
+	var celda := _celda(pos_global)
+	if not _es(celda, SELLO):
+		return
+	mapa.erase_cell(celda)
+	Efectos.polvo(self, mapa.map_to_local(celda), Color("d39bff"), 10)
+	Juego.sonido("golpe")
+
+
+func es_pincho(pos_global: Vector2) -> bool:
+	return _es(_celda(pos_global), PINCHOS)
+
+
+## Pinchos o Supervisor: el jugador vuelve al último punto de control.
+func volver_a_control(j: Jugador, texto: String) -> void:
+	Efectos.texto_flotante(self, j.global_position + Vector2(0, -14), texto, Color("ff5d8f"), 7)
+	j.teletransportar(punto_control)
+
+
+## Tras perder toda la vida: reaparece en el punto de control.
+func reaparecer_jugador() -> void:
+	if _pelea_activa and not _pelea_ganada:
+		_reiniciar_pelea()
+	jugador.reaparecer(punto_control)
+
+
+# ---------------------------------------------------------- pelea de jefas
+func _poner_reja(cerrada: bool) -> void:
+	var suelo := _alto - 1
+	for y in _alto:
+		if mapa.get_cell_source_id(Vector2i(_columna_reja, y)) != -1 and not _es(Vector2i(_columna_reja, y), REJA):
+			suelo = y
+			break
+	for y in suelo:
+		var celda := Vector2i(_columna_reja, y)
+		if cerrada:
+			mapa.set_cell(celda, 0, REJA)
+		elif _es(celda, REJA):
+			mapa.erase_cell(celda)
+
+
+func _empezar_pelea() -> void:
+	_pelea_activa = true
+	_poner_reja(true)
+	Juego.musica("jefe")
+	for jefe in jefes:
+		jefe.activar()
+	hud.mostrar_jefes(jefes)
+	hud.mostrar_aviso("¡Clau y Mariel bloquean el camino!")
+
+
+func _reiniciar_pelea() -> void:
+	_pelea_activa = false
+	_poner_reja(false)
+	for jefe in jefes:
+		jefe.reiniciar()
+	hud.ocultar_jefes()
+	Juego.musica("nivel")
+
+
+func _jefa_derrotada(_jefe: Jefe) -> void:
+	var quedan := jefes.filter(func(j): return not j.derrotada_ya)
+	for j in quedan:
+		j.enojarse()
+	if not quedan.is_empty():
+		return
+	_pelea_ganada = true
+	_poner_reja(false)
+	Juego.musica("victoria")
+	var ids := []
+	for j in jefes:
+		ids.append(j.id)
+	Juego.desbloquear(ids)
+	hud.ocultar_jefes()
+	hud.mostrar_aviso("¡Clau y Mariel se unen a la pandilla!\nUsa las teclas 7 y 8 para jugar con ellas")
+	if _hay_meta:
+		_crear_meta()
+	await get_tree().create_timer(3.0).timeout
+	Juego.musica("nivel")
+
+
 func _nivel_completado() -> void:
+	Juego.musica("victoria")
 	hud.mostrar_mensaje("¡Nivel completado!",
 		"Estrellas: %d / %d\nPulsa R para jugar de nuevo" % [Juego.estrellas, total_estrellas])

@@ -14,6 +14,7 @@ var _gira := false
 var _cuadro := 0
 var _direccion := 1
 var _usado := false
+var _texto := ""
 var _sprite: Sprite2D
 
 
@@ -25,7 +26,8 @@ func configurar(cfg: Dictionary, direccion: int) -> void:
 	_dano = cfg["dano"]
 	_d20 = cfg.get("d20", false)
 	_gira = cfg.get("gira", false)
-	_cuadro = cfg["cuadro"]
+	_cuadro = cfg["cuadros"].pick_random() if cfg.has("cuadros") else cfg.get("cuadro", 0)
+	_texto = cfg["textos"].pick_random() if cfg.has("textos") else ""
 
 
 func _ready() -> void:
@@ -36,11 +38,17 @@ func _ready() -> void:
 	circulo.radius = 3.0
 	forma.shape = circulo
 	add_child(forma)
+	if _texto != "":  # proyectil hecho de texto (código binario de Mariel)
+		var l := Efectos.etiqueta(_texto, 7, Color("3fbf6f"))
+		l.size = Vector2(30, 11)
+		l.position = Vector2(-15, -7)
+		add_child(l)
 	_sprite = Sprite2D.new()
 	_sprite.texture = TEXTURA
 	_sprite.region_enabled = true
 	_sprite.region_rect = Rect2(_cuadro * 8, 0, 8, 8)
 	_sprite.flip_h = _direccion < 0
+	_sprite.visible = _texto == ""
 	add_child(_sprite)
 	body_entered.connect(_al_chocar)
 

@@ -2,24 +2,38 @@ extends Node
 ## Estado global del juego (autoload llamado "Juego").
 ## - Carga los personajes desde data/personajes.json
 ## - Registra los controles (teclado y mando)
-## - Guarda el progreso: estrellas y personaje elegido
+## - Guarda el progreso: estrellas, personaje elegido y personajes desbloqueados
+## - Reproduce la música y los efectos de sonido
 
 signal personaje_cambiado(datos: Dictionary)
 signal estrellas_cambiadas(total: int)
+signal personajes_desbloqueados
 
 const RUTA_PERSONAJES := "res://data/personajes.json"
+const RUTA_PROGRESO := "user://progreso.cfg"
+const MAX_PERSONAJES := 8
 
 var personajes: Array = []
 var indice_actual := 0
 var estrellas := 0
+var desbloqueados: Array = []  # ids de personajes que empezaron bloqueados y ya se ganaron
 var _estrellas_al_iniciar_nivel := 0
+
+var _musica: AudioStreamPlayer
+var _musica_actual := ""
+var _sonidos := {}
+var _reproductores: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_cargar_personajes()
+	_cargar_progreso()
 	_registrar_controles()
+	_preparar_audio()
 
 
+# ---------------------------------------------------------------- personajes
 func _cargar_personajes() -> void:
 	var texto := FileAccess.get_file_as_string(RUTA_PERSONAJES)
 	var datos = JSON.parse_string(texto)
@@ -41,20 +55,54 @@ func personaje_actual() -> Dictionary:
 	return personajes[indice_actual]
 
 
+func esta_disponible(indice: int) -> bool:
+	if indice < 0 or indice >= personajes.size():
+		return false
+	var p: Dictionary = personajes[indice]
+	return not p.get("bloqueado", false) or p["id"] in desbloqueados
+
+
 func cambiar_personaje(paso: int) -> void:
-	elegir_personaje(wrapi(indice_actual + paso, 0, personajes.size()))
+	var i := indice_actual
+	for _intento in personajes.size():
+		i = wrapi(i + paso, 0, personajes.size())
+		if esta_disponible(i):
+			elegir_personaje(i)
+			return
 
 
 func elegir_personaje(indice: int) -> void:
-	if indice < 0 or indice >= personajes.size() or indice == indice_actual:
+	if not esta_disponible(indice) or indice == indice_actual:
 		return
 	indice_actual = indice
 	personaje_cambiado.emit(personaje_actual())
 
 
+func desbloquear(ids: Array) -> void:
+	for id in ids:
+		if not id in desbloqueados:
+			desbloqueados.append(id)
+	_guardar_progreso()
+	personajes_desbloqueados.emit()
+
+
+func _cargar_progreso() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(RUTA_PROGRESO) == OK:
+		desbloqueados = cfg.get_value("progreso", "desbloqueados", [])
+
+
+func _guardar_progreso() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("progreso", "desbloqueados", desbloqueados)
+	cfg.save(RUTA_PROGRESO)
+
+
+# ------------------------------------------------------------------ estrellas
 func sumar_estrella() -> void:
 	estrellas += 1
 	estrellas_cambiadas.emit(estrellas)
+	sonido("estrella")
 
 
 func nivel_iniciado() -> void:
@@ -64,6 +112,47 @@ func nivel_iniciado() -> void:
 func reiniciar_nivel() -> void:
 	estrellas = _estrellas_al_iniciar_nivel
 	get_tree().call_deferred("reload_current_scene")
+
+
+# ---------------------------------------------------------------------- audio
+func _preparar_audio() -> void:
+	_musica = AudioStreamPlayer.new()
+	_musica.volume_db = -8.0
+	add_child(_musica)
+	for i in 8:
+		var r := AudioStreamPlayer.new()
+		r.volume_db = -6.0
+		add_child(r)
+		_reproductores.append(r)
+
+
+## nombre: "nivel", "jefe", "victoria" o "" para silencio.
+func musica(nombre: String) -> void:
+	if nombre == _musica_actual:
+		return
+	_musica_actual = nombre
+	_musica.stop()
+	if nombre == "":
+		return
+	var ruta := "res://assets/audio/victoria.ogg" if nombre == "victoria" \
+		else "res://assets/audio/musica_%s.ogg" % nombre
+	var stream: AudioStreamOggVorbis = load(ruta)
+	stream.loop = nombre != "victoria"
+	_musica.stream = stream
+	_musica.play()
+
+
+func sonido(nombre: String) -> void:
+	if not _sonidos.has(nombre):
+		var ruta := "res://assets/audio/%s.wav" % nombre
+		if not ResourceLoader.exists(ruta):
+			return
+		_sonidos[nombre] = load(ruta)
+	for r in _reproductores:
+		if not r.playing:
+			r.stream = _sonidos[nombre]
+			r.play()
+			return
 
 
 # ------------------------------------------------------------------ controles
@@ -77,7 +166,7 @@ func _registrar_controles() -> void:
 	_accion("personaje_anterior", [KEY_Q], [JOY_BUTTON_LEFT_SHOULDER])
 	_accion("personaje_siguiente", [KEY_E], [JOY_BUTTON_RIGHT_SHOULDER])
 	_accion("reiniciar", [KEY_R], [JOY_BUTTON_BACK])
-	for i in 6:
+	for i in MAX_PERSONAJES:
 		_accion("personaje_%d" % (i + 1), [KEY_1 + i], [])
 
 
