@@ -52,7 +52,7 @@ func iniciar(jugador: Jugador, total_estrellas: int) -> void:
 	add_child(_barra)
 
 	var ayuda := _etiqueta(Vector2(0, 170), ANCHO, 5, HORIZONTAL_ALIGNMENT_CENTER)
-	ayuda.text = "A/D mover · Espacio saltar · J atacar · K súper · Q/E o 1-8 cambiar · R reiniciar"
+	ayuda.text = "A/D mover · Espacio saltar · J atacar · K súper · Q/E o 1-9,0 cambiar · R reiniciar · Esc menú"
 	ayuda.modulate.a = 0.75
 
 	_caja_jefes = Control.new()
@@ -118,7 +118,7 @@ func _crear_retratos() -> void:
 		_retratos[i] = t
 		var num := _etiqueta(Vector2(inicio_x + n * 18 + 11, 13), 8, 5,
 			HORIZONTAL_ALIGNMENT_LEFT, _caja_retratos)
-		num.text = str(i + 1)
+		num.text = str((i + 1) % 10)
 	_resaltar_retrato()
 
 
@@ -166,7 +166,7 @@ func mostrar_jefes(jefes: Array) -> void:
 		fondo.size = Vector2(130, 6)
 		_caja_jefes.add_child(fondo)
 		var barra := ColorRect.new()
-		barra.color = Color("ff5d8f") if jefe.id == "clau" else Color("3fbf6f")
+		barra.color = jefe.color()
 		barra.position = fondo.position + Vector2(1, 1)
 		barra.size = Vector2(128, 4)
 		_caja_jefes.add_child(barra)

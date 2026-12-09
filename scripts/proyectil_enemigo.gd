@@ -11,6 +11,7 @@ var duracion := 3.0
 var cuadro := 6
 var texto := ""
 var color_texto := Color("3fbf6f")
+var al_aterrizar := Callable()  # se llama con la posición al chocar con el mundo
 
 
 func _ready() -> void:
@@ -46,4 +47,6 @@ func _physics_process(delta: float) -> void:
 func _al_chocar(cuerpo: Node) -> void:
 	if cuerpo is Jugador:
 		cuerpo.recibir_dano(1, global_position)
+	elif al_aterrizar.is_valid():
+		al_aterrizar.call(global_position)
 	queue_free()

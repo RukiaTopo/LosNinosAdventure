@@ -197,6 +197,65 @@ def tema_jefe():
     )
 
 
+Dm, Bb, Gm, A = [62, 65, 69, 74], [58, 62, 65, 70], [55, 58, 62, 67], [57, 61, 64, 69]
+Em, D, B = [64, 67, 71, 76], [62, 66, 69, 74], [59, 63, 66, 71]
+
+
+def tema_montana():
+    """'Cuesta Arriba' — Re menor, 156 BPM, aventurero y con tensión."""
+    paso = 60 / 156 / 4
+    melodia = [
+        (74, 4), (77, 4), (81, 6), (79, 2),
+        (77, 4), (74, 4), (70, 8),
+        (72, 4), (76, 4), (79, 4), (84, 4),
+        (81, 8), (76, 4), (72, 4),
+        (74, 2), (74, 2), (77, 2), (81, 2), (86, 4), (84, 4),
+        (82, 4), (81, 4), (77, 4), (74, 4),
+        (79, 4), (82, 4), (86, 4), (82, 4),
+        (81, 8), (73, 4), (76, 4),
+        (86, 4), (84, 4), (81, 4), (77, 4),
+        (82, 6), (81, 2), (77, 8),
+        (79, 4), (84, 4), (88, 4), (84, 4),
+        (81, 6), (79, 2), (76, 8),
+        (74, 4), (77, 4), (81, 4), (86, 4),
+        (89, 4), (86, 4), (82, 4), (77, 4),
+        (79, 4), (82, 4), (81, 4), (79, 4),
+        (81, 8), (76, 4), (73, 4),
+    ]
+    acordes = [(Dm, 16), (Bb, 16), (C, 16), (Am, 16), (Dm, 16), (Bb, 16), (Gm, 16), (A, 16)] * 2
+    return mezclar(
+        pista(melodia, paso, "cuadrada", 0.30, caida=0.3, ciclo=0.25),
+        acordes_arpegio(acordes, paso, 0.10),
+        bajo(acordes, paso, 0.42),
+        bateria({"bombo": [0, 3, 8, 11], "caja": [4, 12], "plat": [0, 2, 4, 6, 8, 10, 12, 14]},
+                16, paso, 0.30),
+    )
+
+
+def tema_jefe2():
+    """'Duelo en la Cima' — Mi menor, 176 BPM, para Benjis y la Nati."""
+    paso = 60 / 176 / 4
+    frase = [
+        (76, 2), (76, 2), (79, 2), (76, 2), (83, 4), (81, 4),
+        (79, 4), (76, 4), (72, 4), (76, 4),
+        (78, 2), (78, 2), (81, 2), (78, 2), (86, 4), (84, 4),
+        (83, 8), (75, 4), (78, 4),
+        (76, 4), (83, 4), (88, 4), (86, 4),
+        (84, 4), (83, 4), (79, 4), (76, 4),
+        (81, 4), (86, 4), (90, 4), (86, 4),
+        (87, 4), (83, 4), (78, 4), (75, 4),
+    ]
+    aguda = [(n + 12 if n else None, d) for n, d in frase[:19]] + frase[19:]
+    acordes = [(Em, 16), (C, 16), (D, 16), (B, 16)] * 4
+    return mezclar(
+        pista(frase + aguda, paso, "cuadrada", 0.28, caida=0.22, ciclo=0.5),
+        acordes_arpegio(acordes, paso, 0.11),
+        bajo(acordes, paso, 0.45, pulso=1),
+        bateria({"bombo": [0, 2, 8, 10], "caja": [4, 12, 14], "plat": list(range(0, 16, 2))},
+                16, paso, 0.33),
+    )
+
+
 def fanfarria():
     """Jingle de victoria."""
     paso = 60 / 150 / 4
@@ -225,6 +284,8 @@ def sfx():
                                    for n in (79, 84, 88)]) * 0.6,
         "alarma": np.concatenate([env(cuadrada(f, 0.12, 0.5), 0.3) for f in (880, 660, 880)]) * 0.35,
         "escarbar": env(ruido(0.12, 6), 0.05) * 0.5,
+        "fuego": env(ruido(0.35, 7), 0.15) * 0.35,
+        "tractor": (env(barrido(90, 140, 0.4, ciclo=0.3), 0.3) * 0.4 + env(ruido(0.4, 8), 0.2) * 0.15),
     }
     for nombre, datos in efectos.items():
         guardar_wav(AUDIO / f"{nombre}.wav", datos)
@@ -235,5 +296,7 @@ if __name__ == "__main__":
     guardar_ogg("musica_nivel", tema_nivel())
     guardar_ogg("musica_jefe", tema_jefe())
     guardar_ogg("victoria", fanfarria())
+    guardar_ogg("musica_montana", tema_montana())
+    guardar_ogg("musica_jefe2", tema_jefe2())
     sfx()
     print("Audio generado en", AUDIO)

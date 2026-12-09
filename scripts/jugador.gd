@@ -30,6 +30,8 @@ const ATAQUES := {
 		"gravedad": 500.0, "impulso": -160.0},
 	"codigo_binario": {"textos": ["01", "10", "{ }", "101", "0x1"], "velocidad": 230.0,
 		"duracion": 0.8, "dano": 1},
+	"jeringa_certera": {"cuadro": 9, "velocidad": 310.0, "duracion": 0.6, "dano": 1},
+	"rafaga_semillas": {"cuadro": 12, "velocidad": 260.0, "duracion": 0.45, "dano": 1, "rafaga": 3},
 }
 
 ## Enfriamiento y duración (segundos) de cada súper poder.
@@ -42,6 +44,8 @@ const SUPERS := {
 	"escarbar": {"enfriamiento": 0.2, "duracion": 0.0},
 	"consulta_veterinaria": {"enfriamiento": 12.0, "duracion": 1.5},
 	"duda_existencial": {"enfriamiento": 10.0, "duracion": 0.0},
+	"masaje_descontracturante": {"enfriamiento": 8.0, "duracion": 0.0},
+	"tractor_gta": {"enfriamiento": 8.0, "duracion": 2.5},
 }
 
 const SIMBOLOS_CIENCIA := ["π", "Σ", "σ", "μ", "β", "Δ", "χ²", "R²", "p<0.05",
@@ -59,6 +63,10 @@ var mirando := 1
 var limite_caida := 100000.0
 
 var _sprite: AnimatedSprite2D
+var _rect: RectangleShape2D
+var _forma: CollisionShape2D
+var _tractor: Sprite2D
+var _agachado := false
 var _tiempo_coyote := 0.0
 var _buffer_salto := 0.0
 var _saltos_extra := 0
@@ -79,12 +87,17 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1
 	floor_snap_length = 4.0
-	var forma := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(10, 13)
-	forma.shape = rect
-	forma.position = Vector2(0, 1.5)
-	add_child(forma)
+	_forma = CollisionShape2D.new()
+	_rect = RectangleShape2D.new()
+	_rect.size = Vector2(10, 13)
+	_forma.shape = _rect
+	_forma.position = Vector2(0, 1.5)
+	add_child(_forma)
+	_tractor = Sprite2D.new()
+	_tractor.texture = preload("res://assets/sprites/tractor.png")
+	_tractor.position = Vector2(0, 2)
+	_tractor.visible = false
+	add_child(_tractor)
 	_sprite = AnimatedSprite2D.new()
 	add_child(_sprite)
 	aplicar_personaje(Juego.personaje_actual())
@@ -98,7 +111,7 @@ func aplicar_personaje(d: Dictionary) -> void:
 	datos = d
 	var stats: Dictionary = d["stats"]
 	velocidad = 60.0 + 14.0 * stats["velocidad"]
-	fuerza_salto = 215.0 + 24.0 * stats["salto"]
+	fuerza_salto = 240.0 + 24.0 * stats["salto"]
 	# Al cambiar de personaje se conserva la proporción de vida (no se pierde vida).
 	var proporcion := float(vida) / float(maxi(vida_maxima, 1))
 	vida_maxima = int(stats["vida"]) + (1 if pasiva() == "aguante" else 0)
@@ -130,6 +143,8 @@ func _al_cambiar_personaje(d: Dictionary) -> void:
 		return
 	_terminar_super()
 	_enfriamiento_super = 0.0
+	if _agachado:
+		_ponerse_de_pie()
 	aplicar_personaje(d)
 	Efectos.polvo(get_parent(), global_position, Color.WHITE, 10)
 	Efectos.texto_flotante(get_parent(), global_position + Vector2(0, -12), d["nombre"])
@@ -176,12 +191,15 @@ func _physics_process(delta: float) -> void:
 
 	var eje := Input.get_axis("izquierda", "derecha")
 	var rodando := super_activo("caparazon_viajero")
+	_agacharse()
 
 	# Movimiento horizontal
 	if rodando:
 		velocity.x = mirando * 260.0
+	elif super_activo("tractor_gta"):
+		velocity.x = mirando * 230.0
 	elif _bloqueo_control <= 0.0:
-		var acel := 900.0 if is_on_floor() else 600.0
+		var acel := 900.0 if is_on_floor() else 800.0
 		velocity.x = move_toward(velocity.x, eje * velocidad * _multiplicador_velocidad(), acel * delta)
 		if eje != 0.0:
 			mirando = 1 if eje > 0.0 else -1
@@ -220,6 +238,7 @@ func _physics_process(delta: float) -> void:
 	_revisar_entorno()
 	_animar(delta)
 	_siesta(delta, eje)
+	_olfato()
 
 	if global_position.y > limite_caida:
 		morir()
@@ -250,7 +269,11 @@ func _saltar(factor: float) -> void:
 
 
 func _multiplicador_velocidad() -> float:
-	return 1.25 if super_activo("despertar_milenario") else 1.0
+	if super_activo("despertar_milenario"):
+		return 1.25
+	if _agachado:
+		return 1.15  # el hurón se escurre rápido
+	return 1.0
 
 
 func _actualizar_temporizadores(delta: float) -> void:
@@ -290,14 +313,63 @@ func _revisar_entorno() -> void:
 		for desfase in [Vector2(mirando * 10, -5), Vector2(mirando * 10, 4),
 				Vector2(0, -10), Vector2(0, 12), Vector2(-mirando * 10, 0)]:
 			nivel.romper_sello(global_position + desfase)
-	if nivel.es_pincho(global_position + Vector2(0, 5)) and not super_activo("caparazon_viajero"):
+	var pie := global_position + Vector2(0, 5)
+	if (nivel.es_pincho(pie) or nivel.es_lava(pie)) and not inmune_al_fuego():
+		var texto := "¡Ay, pinchos!" if nivel.es_pincho(pie) else "¡Quema, quema!"
 		recibir_dano(1, global_position + Vector2(-mirando * 10, 0))
 		if not _muerto:
-			nivel.volver_a_control(self, "¡Ay, pinchos!")
+			nivel.volver_a_control(self, texto)
+
+
+## Caparazón de Tortugo y tractor de Nati: inmunes a fuego, lava y pinchos.
+func inmune_al_fuego() -> bool:
+	return super_activo("caparazon_viajero") or super_activo("tractor_gta")
+
+
+## Benjis: mantén abajo para agacharte y pasar por pasadizos bajitos.
+func _agacharse() -> void:
+	var quiere := pasiva() == "escurridizo" and Input.is_action_pressed("abajo") and is_on_floor()
+	if quiere and not _agachado:
+		_agachado = true
+		_rect.size = Vector2(10, 6)
+		_forma.position = Vector2(0, 5)
+		_sprite.scale = Vector2(1.1, 0.6)
+		_sprite.position = Vector2(0, 3)
+	elif not quiere and _agachado and _cabe_de_pie():
+		_ponerse_de_pie()
+
+
+func _ponerse_de_pie() -> void:
+	_agachado = false
+	_rect.size = Vector2(10, 13)
+	_forma.position = Vector2(0, 1.5)
+	_sprite.scale = Vector2.ONE
+	_sprite.position = Vector2.ZERO
+
+
+func _cabe_de_pie() -> bool:
+	var forma := RectangleShape2D.new()
+	forma.size = Vector2(9, 12)
+	var consulta := PhysicsShapeQueryParameters2D.new()
+	consulta.shape = forma
+	consulta.transform = Transform2D(0.0, global_position + Vector2(0, 1.5))
+	consulta.collision_mask = 1
+	return get_world_2d().direct_space_state.intersect_shape(consulta, 1).is_empty()
+
+
+## Nati: atrae las estrellas cercanas.
+func _olfato() -> void:
+	if pasiva() != "olfato_pastor":
+		return
+	for e in get_tree().get_nodes_in_group("estrellas"):
+		if e.visible and e.global_position.distance_to(global_position) < 64.0:
+			e.global_position = e.global_position.move_toward(global_position, 3.0)
 
 
 func _animar(delta: float) -> void:
 	_sprite.flip_h = mirando < 0
+	_tractor.flip_h = mirando < 0
+	_tractor.visible = super_activo("tractor_gta")
 	if super_activo("caparazon_viajero"):
 		_sprite.rotation += mirando * 20.0 * delta
 	if not is_on_floor():
@@ -329,10 +401,11 @@ func _atacar() -> void:
 	if cfg.get("cuerpo_a_cuerpo", false):
 		_golpe_cuerpo_a_cuerpo(cfg["dano"])
 		return
-	var p := Proyectil.new()
-	p.configurar(cfg, mirando)
-	p.position = position + Vector2(mirando * 8, 0)
-	get_parent().add_child(p)
+	for i in cfg.get("rafaga", 1):
+		var p := Proyectil.new()
+		p.configurar(cfg, mirando)
+		p.position = position + Vector2(mirando * (8 + i * 6), (i - 1) * 3 if cfg.has("rafaga") else 0)
+		get_parent().add_child(p)
 
 
 func _golpe_cuerpo_a_cuerpo(dano: int) -> void:
@@ -410,6 +483,21 @@ func _usar_super() -> void:
 			for e in _enemigos_en_pantalla():
 				if e.has_method("congelar"):
 					e.congelar(4.0)
+		"masaje_descontracturante":
+			_texto("¡Relaja esos hombros!", Color("ff9ecf"))
+			Efectos.polvo(get_parent(), global_position, Color("ff9ecf"), 16)
+			for e in get_tree().get_nodes_in_group("enemigos"):
+				if e.global_position.distance_to(global_position) < 80.0:
+					if e.has_method("congelar"):
+						e.congelar(3.0)
+					e.recibir_dano(2)
+			if vida < vida_maxima:
+				vida += 1
+				vida_cambiada.emit(vida, vida_maxima)
+		"tractor_gta":
+			velocity.y = minf(velocity.y, 0.0)
+			_texto("¡Bip bip! ¡Modo GTA!", Color("6fbf4a"))
+			Juego.sonido("tractor")
 	Juego.sonido("escarbar" if id == "escarbar" else "super")
 	_enfriamiento_super = cfg["enfriamiento"]
 	_poder_activo = cfg["duracion"]
@@ -421,6 +509,8 @@ func _terminar_super() -> void:
 	modulate = Color.WHITE
 	if _sprite:
 		_sprite.rotation = 0.0
+	if _tractor:
+		_tractor.visible = false
 
 
 func _texto(texto: String, color := Color.WHITE) -> void:
@@ -491,7 +581,7 @@ func tocar_enemigo(enemigo: Node2D) -> void:
 		return
 	if _poder_activo > 0.0:
 		match id_super():
-			"despertar_milenario", "caparazon_viajero":
+			"despertar_milenario", "caparazon_viajero", "tractor_gta":
 				enemigo.recibir_dano(99)
 				return
 			"camuflaje":

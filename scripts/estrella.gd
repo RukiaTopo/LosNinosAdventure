@@ -24,6 +24,7 @@ func _ready() -> void:
 	t.tween_property(_sprite, "position:y", -2.0, 0.5).set_trans(Tween.TRANS_SINE)
 	t.tween_property(_sprite, "position:y", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
 	body_entered.connect(_al_tocar)
+	add_to_group("estrellas")
 	if secreta:
 		add_to_group("secretos")
 		visible = false

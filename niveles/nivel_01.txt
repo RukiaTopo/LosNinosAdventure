@@ -1,3 +1,18 @@
+;@titulo=Nivel 1: Las Afueras
+;@tema=pradera
+;@musica=nivel
+;@musica_jefe=jefe
+;@jefes=clau,mariel
+;@pista=← → moverse   Espacio: saltar
+;@pista=J / Z: ataque básico
+;@pista=¿Tierra blanda? Cambia a Topo (6) | y escarba con K / X
+;@pista=¡Muro alto! Chivo (4) trepa: empuja | contra la pared y mantén Espacio
+;@pista=Sello maldito: solo el Despertar Milenario | de Conejito (1) lo rompe. ¡Tócalo!
+;@pista=Algo huele raro... la Auditoría de | Pavito (2) revela secretos
+;@pista=¡Pinchos! Tortugo (3) pasa rodando | con su Caparazón Viajero (K)
+;@pista=¡El Supervisor vigila! Cris (5) pasa | camuflado (K) sin que lo vea
+;@pista=¡Muchos Trámites! El Paper Definitivo | de Chivo (4) los resuelve todos
+;@pista=Se escuchan maullidos... ¡prepárate!
 ; ---------------------------------------------------------------
 ; NIVEL 1 - Mapa de texto (cada caracter = un bloque de 16x16 px)
 ; Las lineas que empiezan con ";" son comentarios y se ignoran.

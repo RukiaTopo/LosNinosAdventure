@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "personajes": [
     {
       "id": "conejito",
@@ -321,6 +321,96 @@
           "Qué flojera pelear",
           "En mi PC sí compila",
           "¿La jefa soy yo o eres tú?"
+        ]
+      }
+    },
+    {
+      "id": "benjis",
+      "nombre": "Benjis",
+      "persona_real": "Benjis",
+      "especie": "hurón blanquecino con chocolate",
+      "profesion": "TENS (Técnico en Enfermería)",
+      "bloqueado": true,
+      "descripcion": "Le gustan los juegos de mesa y ahora se está entrenando en masajes. Jefe del Nivel 2 junto a la Nati.",
+      "colores": {
+        "principal": "#F3EADB",
+        "acento": "#6B4226"
+      },
+      "stats": {
+        "velocidad": 5,
+        "salto": 3,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "escurridizo",
+        "nombre": "Escurridizo",
+        "descripcion": "Como buen hurón, mantén abajo para agacharte y colarte por pasadizos bajitos."
+      },
+      "ataque_basico": {
+        "id": "jeringa_certera",
+        "nombre": "Jeringa Certera",
+        "tipo": "proyectil",
+        "descripcion": "Lanza una jeringa rapidísima con pulso de TENS."
+      },
+      "habilidad": {
+        "id": "masaje_descontracturante",
+        "nombre": "Masaje Descontracturante",
+        "tipo": "super",
+        "descripcion": "Un masaje tan intenso que los enemigos cercanos quedan paralizados de la relajación (y les duele un poco). Él recupera 1 de vida."
+      },
+      "como_jefe": {
+        "ataque": "Carrera de hurón a toda velocidad, lanza jeringas y meeples de juegos de mesa. A veces se toma una pausa para un masajito y se cura: ¡interrúmpelo golpeándolo!",
+        "frases": [
+          "¿Una partidita de Catán?",
+          "Esto te va a doler... ¡pero te hará bien!",
+          "Relaja los hombros",
+          "Signos vitales: estables",
+          "Tienes una contractura aquí"
+        ]
+      }
+    },
+    {
+      "id": "nati",
+      "nombre": "Nati",
+      "persona_real": "La Nati (polola de la Clau)",
+      "especie": "cachorrita pastor alemán",
+      "profesion": "Estudiante de Agronomía",
+      "bloqueado": true,
+      "descripcion": "Se maneja en plantas, cultivos y maquinaria. Le encantan los juegos de disparo y el GTA. Jefa del Nivel 2 junto a Benjis.",
+      "colores": {
+        "principal": "#C8894A",
+        "acento": "#2B2420"
+      },
+      "stats": {
+        "velocidad": 4,
+        "salto": 3,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "olfato_pastor",
+        "nombre": "Olfato de Pastor",
+        "descripcion": "Huele las estrellas cercanas y las atrae hacia ella."
+      },
+      "ataque_basico": {
+        "id": "rafaga_semillas",
+        "nombre": "Ráfaga de Semillas",
+        "tipo": "proyectil",
+        "descripcion": "Dispara una ráfaga de tres semillas, como en sus juegos de disparos."
+      },
+      "habilidad": {
+        "id": "tractor_gta",
+        "nombre": "Tractor Modo GTA",
+        "tipo": "super",
+        "descripcion": "Se sube a un tractor y arrasa con todo a toda velocidad. ¡Inmune al fuego, la lava y los pinchos mientras maneja!"
+      },
+      "como_jefe": {
+        "ataque": "Ráfagas de semillas, siembra plantas espinosas en el suelo y a veces se sube al tractor en modo GTA.",
+        "frases": [
+          "¡Headshot!",
+          "¿Sabías que el trigo...?",
+          "¡Cinco estrellas de búsqueda!",
+          "Esto lo cosecho yo",
+          "¡Bip bip! ¡Ahí va el tractor!"
         ]
       }
     }

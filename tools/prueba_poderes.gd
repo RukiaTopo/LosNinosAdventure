@@ -3,7 +3,8 @@ extends Node
 ## Uso: godot --headless res://tools/prueba_poderes.tscn
 
 func _ready() -> void:
-	Juego.desbloqueados = ["clau", "mariel"]
+	Juego.desbloqueados = ["clau", "mariel", "benjis", "nati"]
+	Juego.nivel_actual = 0
 	add_child(load("res://scenes/main.tscn").instantiate())
 	await get_tree().create_timer(0.3).timeout
 	for i in Juego.personajes.size():

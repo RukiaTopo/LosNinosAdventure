@@ -203,6 +203,51 @@ PERSONAJES = {
             "...kwwwwwwwk....",
         ],
     },
+    # --- Jefes del nivel 2 (luego personajes desbloqueables) ---
+    "benjis": {  # hurón blanquecino con chocolate: torso largo, en cuatro patas
+        "paleta": {"w": "#f3eadb", "c": "#6b4226", "p": "#f3a0b5", "f": "#6b4226"},
+        "cuerpo": [
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "...........k.k..",
+            "..........kckck.",
+            "..........kwwwwk",
+            "kk.......kcckcck",
+            "kck.kkkkkkwwwwpk",
+            ".kckwwwwwwwwwwk.",
+            "..kwwwwwwwwwwk..",
+            "..kcwwwwwwwwck..",
+            "...kkkkkkkkkk...",
+        ],
+        "patas": {
+            "quieto": ["...kc.kc..kc.kc.", "...kk.kk..kk.kk."],
+            "pasoA": ["..kc..kc...kc.kc", "..kk..kk...kk.kk"],
+            "pasoB": ["....kckc.kckc...", "....kkkk.kkkk..."],
+            "salto": ["....kc....kc....", "................"],
+        },
+    },
+    "nati": {  # cachorrita pastor alemán
+        "paleta": {"b": "#2b2420", "t": "#c8894a", "w": "#ffffff", "f": "#c8894a"},
+        "cuerpo": [
+            "................",
+            "..kk.......kk...",
+            ".kbbk.....kbbk..",
+            ".kbtbk...kbtbk..",
+            "..kbbkkkkkbbk...",
+            "..kbbbbbbbbbk...",
+            ".ktbbbbbbbbbtk..",
+            ".kttkwtttkwttk..",
+            ".kttkktttkkttk..",
+            "..ktttkkkttttk..",
+            "..kttttkttttk...",
+            "..kbbbbbbbbbk...",
+            "..ktbbbbbbbtk...",
+            "...kttttttttk...",
+        ],
+    },
 }
 
 
@@ -214,7 +259,8 @@ def generar_personajes():
         for i, pose in enumerate(["quieto", "pasoA", "pasoB", "salto"]):
             dy = -1 if pose == "salto" else 0
             cuerpo = d["cuerpo"][1:] + ["."] if dy else d["cuerpo"]
-            pintar(hoja, cuerpo + PATAS[pose], d["paleta"], dx=i * 16)
+            patas = d.get("patas", PATAS)[pose]
+            pintar(hoja, cuerpo + patas, d["paleta"], dx=i * 16)
         hoja.save(carpeta / f"{nombre}.png")
 
 
@@ -249,7 +295,7 @@ def generar_enemigo():
 def generar_bloques():
     """0 pasto, 1 tierra blanda, 2 suelo, 3 plataforma, 4 sello maldito, 5 pinchos, 6 reja."""
     rnd = random.Random(7)
-    img = Image.new("RGBA", (112, 16), (0, 0, 0, 0))
+    img = Image.new("RGBA", (176, 16), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
     def suelo(ox, base, oscuro, claro):
@@ -303,6 +349,25 @@ def generar_bloques():
         d.rectangle([x, 0, x + 1, 15], fill="#8a8fa8")
     d.rectangle([96, 0, 111, 1], fill="#5a5f78")
     d.rectangle([96, 14, 111, 15], fill="#5a5f78")
+    # roca volcánica (con grietas brillantes)
+    suelo(112, "#3a2226", "#281619", "#55333a")
+    for (x0, y0, x1, y1) in [(2, 3, 6, 5), (9, 9, 13, 12), (4, 12, 6, 14)]:
+        d.line([112 + x0, y0, 112 + x1, y1], fill="#ff6a2a")
+    # lava
+    d.rectangle([128, 0, 143, 15], fill="#d8341c")
+    d.rectangle([128, 0, 143, 3], fill="#ff8a1c")
+    for (x, y) in [(2, 1), (7, 2), (12, 1), (4, 7), (10, 10), (13, 6)]:
+        d.point((128 + x, y), fill="#ffe14a")
+    for (x, y) in [(3, 9), (9, 5), (6, 13), (12, 12)]:
+        d.point((128 + x, y), fill="#a01c10")
+    # piedra gris de montaña
+    suelo(144, "#7d6e66", "#5e524c", "#988a80")
+    d.line([144, 0, 159, 0], fill="#a89c94")
+    # estalactitas: techo bajo (solo se pasa agachado)
+    d.rectangle([160, 0, 175, 4], fill="#5e524c")
+    for i in range(4):
+        x0 = 160 + i * 4
+        d.polygon([(x0, 4), (x0 + 1.5, 9), (x0 + 3, 4)], fill="#7d6e66", outline="#3a322e")
     img.save(SPRITES / "bloques.png")
 
 
@@ -321,7 +386,7 @@ def generar_objetos():
 
     # proyectiles.png (8x8): 0 mirada, 1 corcho, 2 orbe, 3 tiza, 4 dado, 5 golpe,
     #                         6 pescado, 7 cupcake, 8 empanada
-    img = Image.new("RGBA", (72, 8), (0, 0, 0, 0))
+    img = Image.new("RGBA", (104, 8), (0, 0, 0, 0))
     formas = [
         (["........", "........", ".rrrrr..", "rRRRRRRr", "rRRRRRRr", ".rrrrr..", "........", "........"],
          {"r": "#e0242b", "R": "#ff8a8a"}),
@@ -341,6 +406,14 @@ def generar_objetos():
          {"r": "#e8384f", "p": "#ff9ecf", "w": "#ffffff", "y": "#e8b07a", "c": "#c08a52"}),
         (["........", "........", "...kkk..", "..kyyyk.", ".kyyyyyk", "kyzyzyzk", ".kkkkkk.", "........"],
          {"y": "#e8b45a", "z": "#b07a2a"}),
+        (["........", "........", "......k.", "kkkkkkwk", "kbbbwwwk", "kkkkkkwk", "......k.", "........"],
+         {"b": "#4cc9f0", "w": "#e8ecf4"}),
+        (["........", "........", "..kkkk..", ".krrwwk.", ".krrwwk.", "..kkkk..", "........", "........"],
+         {"r": "#e8384f", "w": "#ffffff"}),
+        (["...kk...", "..kyyk..", "...kk...", ".kyyyyk.", "kyyyyyyk", "..kyyk..", ".kyk.kyk", ".kk...kk"],
+         {"y": "#ffd23f"}),
+        (["........", "........", "...kk...", "..kssk..", "..ksgk..", "...kk...", "........", "........"],
+         {"s": "#c8a24a", "g": "#6fbf4a"}),
     ]
     for i, (filas, pal) in enumerate(formas):
         pintar(img, filas, pal, dx=i * 8)
@@ -409,6 +482,64 @@ def generar_fondo():
     img.save(SPRITES / "fondo.png")
 
 
+def generar_peligros():
+    """peligros.png (16x32 c/u): 0 llama A, 1 llama B, 2 boquilla apagada, 3 planta espinosa."""
+    img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i, ancho in enumerate([6, 5]):
+        ox = i * 16
+        d.polygon([(ox + 8 - ancho, 31), (ox + 8, 2 + i * 3), (ox + 8 + ancho, 31)], fill="#ff6a2a")
+        d.polygon([(ox + 8 - ancho + 2, 31), (ox + 8, 10 + i * 2), (ox + 8 + ancho - 2, 31)], fill="#ffd23f")
+        d.polygon([(ox + 7, 31), (ox + 8, 20), (ox + 9, 31)], fill="#ffffff")
+    for ox in (0, 16, 32):  # boquilla de roca en la base
+        d.rectangle([ox + 3, 28, ox + 12, 31], fill="#3a2226")
+        d.rectangle([ox + 5, 28, ox + 10, 29], fill="#ff6a2a" if ox == 32 else "#ffd23f")
+    # planta espinosa
+    d.rectangle([48 + 7, 22, 48 + 8, 31], fill="#3f7a3a")
+    for (x, y, r) in [(4, 24, 3), (11, 22, 3), (8, 19, 3)]:
+        d.ellipse([48 + x - r, y - r, 48 + x + r, y + r], fill="#5cb85c", outline="#2f6b25")
+    for (x, y) in [(1, 23), (14, 21), (8, 15), (3, 20), (12, 26)]:
+        d.point((48 + x, y), fill="#ffffff")
+    d.point((48 + 8, 18), fill="#ff5d8f")
+    img.save(SPRITES / "peligros.png")
+
+    # tractor.png (32x16) para el "Modo GTA" de Nati
+    img = Image.new("RGBA", (32, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rectangle([6, 5, 27, 11], fill="#3f9a3a", outline=CONTORNO)
+    d.rectangle([7, 0, 16, 6], outline=CONTORNO)
+    d.rectangle([22, 1, 23, 5], fill="#3a3a4a")
+    d.ellipse([3, 6, 14, 16], fill="#2b2b2b", outline=CONTORNO)
+    d.ellipse([7, 10, 10, 13], fill="#ffd23f")
+    d.ellipse([21, 10, 28, 16], fill="#2b2b2b", outline=CONTORNO)
+    d.point((24, 13), fill="#ffd23f")
+    d.rectangle([27, 7, 29, 8], fill="#ffd23f")
+    img.save(SPRITES / "tractor.png")
+
+
+def generar_fondo_montana():
+    import math
+    w, h = 320, 180
+    img = Image.new("RGBA", (w, h))
+    d = ImageDraw.Draw(img)
+    arriba, abajo = (120, 150, 230), (240, 200, 190)
+    for y in range(h):
+        t = y / h
+        d.line([0, y, w, y], fill=tuple(int(a + (b - a) * t) for a, b in zip(arriba, abajo)))
+    # montañas lejanas
+    for capa, (color, base, amp, frec) in enumerate([("#8a7f9a", 110, 60, 1.5), ("#5e5068", 140, 45, 2.5)]):
+        puntos = [(0, h)]
+        for x in range(0, w + 1, 4):
+            y = base - amp * abs(math.sin((x / w) * math.pi * frec + capa))
+            puntos.append((x, int(y)))
+        puntos.append((w, h))
+        d.polygon(puntos, fill=color)
+    # volcán al fondo con brillo de lava
+    d.polygon([(150, 150), (200, 40), (220, 40), (270, 150)], fill="#4a3240")
+    d.polygon([(200, 40), (220, 40), (214, 52), (206, 50)], fill="#ff6a2a")
+    img.save(SPRITES / "fondo_montana.png")
+
+
 if __name__ == "__main__":
     SPRITES.mkdir(parents=True, exist_ok=True)
     generar_personajes()
@@ -416,4 +547,6 @@ if __name__ == "__main__":
     generar_bloques()
     generar_objetos()
     generar_fondo()
+    generar_peligros()
+    generar_fondo_montana()
     print("Sprites generados en", SPRITES)

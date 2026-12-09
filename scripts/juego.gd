@@ -11,12 +11,20 @@ signal personajes_desbloqueados
 
 const RUTA_PERSONAJES := "res://data/personajes.json"
 const RUTA_PROGRESO := "user://progreso.cfg"
-const MAX_PERSONAJES := 8
+const MAX_PERSONAJES := 10
+const NIVELES := [
+	{"archivo": "res://niveles/nivel_01.txt", "nombre": "Nivel 1: Las Afueras"},
+	{"archivo": "res://niveles/nivel_02.txt", "nombre": "Nivel 2: La Montaña Ardiente"},
+]
+const ESCENA_NIVEL := "res://scenes/main.tscn"
+const ESCENA_TITULO := "res://scenes/titulo.tscn"
 
 var personajes: Array = []
 var indice_actual := 0
 var estrellas := 0
 var desbloqueados: Array = []  # ids de personajes que empezaron bloqueados y ya se ganaron
+var niveles_completados: Array = []  # índices de niveles terminados
+var nivel_actual := 0
 var _estrellas_al_iniciar_nivel := 0
 
 var _musica: AudioStreamPlayer
@@ -90,11 +98,13 @@ func _cargar_progreso() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(RUTA_PROGRESO) == OK:
 		desbloqueados = cfg.get_value("progreso", "desbloqueados", [])
+		niveles_completados = cfg.get_value("progreso", "niveles_completados", [])
 
 
 func _guardar_progreso() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progreso", "desbloqueados", desbloqueados)
+	cfg.set_value("progreso", "niveles_completados", niveles_completados)
 	cfg.save(RUTA_PROGRESO)
 
 
@@ -106,7 +116,37 @@ func sumar_estrella() -> void:
 
 
 func nivel_iniciado() -> void:
+	estrellas = 0  # las estrellas se cuentan por nivel
 	_estrellas_al_iniciar_nivel = estrellas
+
+
+# --------------------------------------------------------------------- niveles
+func archivo_nivel() -> String:
+	return NIVELES[clampi(nivel_actual, 0, NIVELES.size() - 1)]["archivo"]
+
+
+func nivel_disponible(i: int) -> bool:
+	if i <= 0:
+		return true
+	if i >= NIVELES.size():
+		return false
+	# El nivel 2 también se abre si ya venciste a Clau y Mariel en una versión anterior
+	return (i - 1) in niveles_completados or (i == 1 and "clau" in desbloqueados)
+
+
+func completar_nivel() -> void:
+	if not nivel_actual in niveles_completados:
+		niveles_completados.append(nivel_actual)
+		_guardar_progreso()
+
+
+func jugar_nivel(i: int) -> void:
+	nivel_actual = i
+	get_tree().call_deferred("change_scene_to_file", ESCENA_NIVEL)
+
+
+func ir_al_titulo() -> void:
+	get_tree().call_deferred("change_scene_to_file", ESCENA_TITULO)
 
 
 func reiniciar_nivel() -> void:
@@ -166,8 +206,11 @@ func _registrar_controles() -> void:
 	_accion("personaje_anterior", [KEY_Q], [JOY_BUTTON_LEFT_SHOULDER])
 	_accion("personaje_siguiente", [KEY_E], [JOY_BUTTON_RIGHT_SHOULDER])
 	_accion("reiniciar", [KEY_R], [JOY_BUTTON_BACK])
+	_accion("aceptar", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_START])
+	_accion("menu", [KEY_ESCAPE], [JOY_BUTTON_GUIDE])
 	for i in MAX_PERSONAJES:
-		_accion("personaje_%d" % (i + 1), [KEY_1 + i], [])
+		# teclas 1..9 y luego 0 para el personaje 10
+		_accion("personaje_%d" % (i + 1), [KEY_1 + i if i < 9 else KEY_0], [])
 
 
 func _accion(nombre: String, teclas: Array, botones: Array,

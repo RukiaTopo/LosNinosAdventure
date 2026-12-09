@@ -8,11 +8,14 @@ const ANCHO_ZONA := 16  # bloques que vigila hacia la derecha
 var _ojo: Sprite2D
 var _zona: Area2D
 var _franja: ColorRect
+var _arriba := 112.0  # cuánto vigila hacia arriba desde el ojo
 var _alto := 224.0
 
 
-func configurar(alto_mapa: float) -> void:
-	_alto = alto_mapa
+## Vigila solo el pasillo donde está (de techo a suelo).
+func configurar(arriba: float, abajo: float) -> void:
+	_arriba = arriba
+	_alto = arriba + abajo
 
 
 func _ready() -> void:
@@ -20,7 +23,7 @@ func _ready() -> void:
 	# Franja roja translúcida: muestra lo que vigila
 	_franja = ColorRect.new()
 	_franja.color = Color(1, 0.2, 0.3, 0.14)
-	_franja.position = Vector2(8, -position.y)
+	_franja.position = Vector2(8, -_arriba)
 	_franja.size = Vector2(ancho, _alto)
 	_franja.z_index = -1
 	add_child(_franja)
@@ -32,7 +35,7 @@ func _ready() -> void:
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(ancho, _alto)
 	forma.shape = rect
-	forma.position = Vector2(8 + ancho / 2.0, -position.y + _alto / 2.0)
+	forma.position = Vector2(8 + ancho / 2.0, -_arriba + _alto / 2.0)
 	_zona.add_child(forma)
 	add_child(_zona)
 

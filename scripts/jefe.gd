@@ -14,12 +14,29 @@ const FRASES := {
 		"¡Tirada de iniciativa!"],
 	"mariel": ["¿Y si nada existe?", "Pienso, luego... zzz", "Qué flojera pelear",
 		"En mi PC sí compila", "¿La jefa soy yo o eres tú?"],
+	"benjis": ["¿Una partidita de Catán?", "Esto te va a doler... ¡pero te hará bien!",
+		"Relaja los hombros", "Signos vitales: estables", "Tienes una contractura aquí"],
+	"nati": ["¡Headshot!", "¿Sabías que el trigo...?", "¡Cinco estrellas de búsqueda!",
+		"Esto lo cosecho yo", "¡Respawneando!"],
+}
+## Tamaño de la colisión, desplazamiento y color de la barra de vida de cada jefe.
+const CONFIG := {
+	"clau": {"forma": Vector2(22, 26), "desfase": Vector2(0, 3), "color": "ff5d8f"},
+	"mariel": {"forma": Vector2(22, 26), "desfase": Vector2(0, 3), "color": "3fbf6f"},
+	"benjis": {"forma": Vector2(26, 18), "desfase": Vector2(0, 7), "color": "c8a27a"},
+	"nati": {"forma": Vector2(22, 26), "desfase": Vector2(0, 3), "color": "e8b45a"},
+}
+const ENOJO := {
+	"clau": "¡Ahora sí me enojé!",
+	"mariel": "Ok, ahora es personal.",
+	"benjis": "¡Se acabó el masaje gratis!",
+	"nati": "¡Nivel de búsqueda: 5 estrellas!",
 }
 
 var id := "clau"
 var nombre := "Clau"
-var vida_maxima := 16
-var vida := 16
+var vida_maxima := 18
+var vida := 18
 var activa := false
 var derrotada_ya := false
 
@@ -33,6 +50,18 @@ var _durmiendo := 0.0
 var _enojada := false
 var _en_el_aire := false
 var _ya_lanzo := false
+# Benjis
+var _preparando := 0.0
+var _carrera := 0.0
+var _masaje := 0.0
+var _tic_masaje := 0.0
+var _dir_carrera := 1.0
+# Nati
+var _rafaga := 0
+var _tic_rafaga := 0.0
+var _tractor_t := 0.0
+var _dir_tractor := 1.0
+var _tractor: Sprite2D
 
 
 func _ready() -> void:
@@ -40,7 +69,8 @@ func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1
 	_inicio = position
-	add_child(_forma(Vector2(22, 26), Vector2(0, 3)))
+	var cfg: Dictionary = CONFIG.get(id, CONFIG["clau"])
+	add_child(_forma(cfg["forma"], cfg["desfase"]))
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = Jugador.animaciones(id)
 	_sprite.scale = Vector2(2, 2)
@@ -49,8 +79,20 @@ func _ready() -> void:
 	_zona = Area2D.new()
 	_zona.collision_layer = 0
 	_zona.collision_mask = 2
-	_zona.add_child(_forma(Vector2(20, 24), Vector2(0, 3)))
+	_zona.add_child(_forma(cfg["forma"] - Vector2(2, 2), cfg["desfase"]))
 	add_child(_zona)
+	if id == "nati":
+		_tractor = Sprite2D.new()
+		_tractor.texture = preload("res://assets/sprites/tractor.png")
+		_tractor.scale = Vector2(2, 2)
+		_tractor.position = Vector2(0, 2)
+		_tractor.visible = false
+		add_child(_tractor)
+		move_child(_tractor, 0)
+
+
+func color() -> Color:
+	return Color(CONFIG.get(id, CONFIG["clau"])["color"])
 
 
 func _forma(tamano: Vector2, pos: Vector2) -> CollisionShape2D:
@@ -78,6 +120,13 @@ func reiniciar() -> void:
 	_enojada = false
 	_durmiendo = 0.0
 	_congelada = 0.0
+	_preparando = 0.0
+	_carrera = 0.0
+	_masaje = 0.0
+	_rafaga = 0
+	_tractor_t = 0.0
+	if _tractor:
+		_tractor.visible = false
 	visible = true
 	modulate = Color.WHITE
 	collision_layer = 4
@@ -112,14 +161,15 @@ func _physics_process(delta: float) -> void:
 		_sprite.flip_h = hacia < 0.0
 	var ritmo := 1.4 if _enojada else 1.0
 
-	if id == "clau":
-		_ia_clau(delta * ritmo, j, hacia)
-	else:
-		_ia_mariel(delta * ritmo, j, hacia)
+	match id:
+		"clau": _ia_clau(delta * ritmo, j, hacia)
+		"mariel": _ia_mariel(delta * ritmo, j, hacia)
+		"benjis": _ia_benjis(delta * ritmo, j, hacia)
+		"nati": _ia_nati(delta * ritmo, j, hacia)
 	move_and_slide()
 
 	for cuerpo in _zona.get_overlapping_bodies():
-		if cuerpo.has_method("tocar_enemigo") and _durmiendo <= 0.0:
+		if cuerpo.has_method("tocar_enemigo") and _durmiendo <= 0.0 and _masaje <= 0.0:
 			cuerpo.tocar_enemigo(self)
 
 
@@ -193,6 +243,149 @@ func _ia_mariel(delta: float, j: Jugador, hacia: float) -> void:
 			get_parent().add_child(p)
 
 
+## Benjis: carrera de hurón, lanza jeringas y meeples, y a veces se cura con un masajito.
+func _ia_benjis(delta: float, j: Jugador, hacia: float) -> void:
+	if _masaje > 0.0:
+		velocity.x = 0.0
+		_masaje -= delta
+		_tic_masaje -= delta
+		_sprite.play("quieto")
+		if _tic_masaje <= 0.0 and vida < vida_maxima:
+			_tic_masaje = 0.6
+			vida += 1
+			vida_cambiada.emit(vida, vida_maxima)
+			Efectos.texto_flotante(get_parent(), global_position + Vector2(0, -16), "+1",
+				Color("06d6a0"), 7)
+		return
+	if _carrera > 0.0:
+		_carrera -= delta
+		velocity.x = _dir_carrera * 240.0
+		_sprite.flip_h = _dir_carrera < 0.0
+		_sprite.play("correr")
+		if is_on_wall():
+			_carrera = 0.0
+			Efectos.polvo(get_parent(), global_position + Vector2(_dir_carrera * 14, 6), Color.WHITE, 8)
+		return
+	if _preparando > 0.0:
+		_preparando -= delta
+		velocity.x = 0.0
+		_sprite.position.x = randf_range(-1, 1)  # tiembla antes de correr
+		if _preparando <= 0.0:
+			_sprite.position.x = 0.0
+			_carrera = 1.4
+			_dir_carrera = hacia if hacia != 0.0 else 1.0
+		return
+	velocity.x = move_toward(velocity.x, hacia * 40.0, 300.0 * delta)
+	_sprite.play("correr" if absf(velocity.x) > 5.0 else "quieto")
+	_reloj -= delta
+	if _reloj > 0.0:
+		return
+	_reloj = randf_range(1.5, 2.3)
+	var r := randf()
+	if r < 0.4:
+		_preparando = 0.5
+		_decir("¡Carrera de hurón!")
+	elif r < 0.82 or vida >= vida_maxima - 2:
+		if randf() < 0.3:
+			_decir(FRASES["benjis"].pick_random())
+		var jer := ProyectilEnemigo.new()
+		jer.cuadro = 9
+		jer.velocidad = (j.global_position - global_position).normalized() * 170.0
+		jer.position = position + Vector2(hacia * 14, 2)
+		get_parent().add_child(jer)
+		for i in (3 if _enojada else 2):
+			var meeple := ProyectilEnemigo.new()
+			meeple.cuadro = 11
+			meeple.gravedad = 420.0
+			meeple.velocidad = Vector2(hacia * (70.0 + i * 45.0), -200.0)
+			meeple.position = position + Vector2(0, -6)
+			get_parent().add_child(meeple)
+	else:
+		_masaje = 3.0
+		_tic_masaje = 0.6
+		_decir("Pausa para un masajito...")
+
+
+## Nati: ráfagas de semillas, siembra plantas espinosas y a veces sale en tractor.
+func _ia_nati(delta: float, j: Jugador, hacia: float) -> void:
+	if _tractor_t > 0.0:
+		_tractor_t -= delta
+		velocity.x = _dir_tractor * 210.0
+		_sprite.flip_h = _dir_tractor < 0.0
+		_tractor.flip_h = _dir_tractor < 0.0
+		if is_on_wall():
+			_dir_tractor *= -1.0
+		if _tractor_t <= 0.0:
+			_tractor.visible = false
+			_decir("¡Me bajo aquí!")
+		return
+	if _rafaga > 0:
+		velocity.x = 0.0
+		_tic_rafaga -= delta
+		if _tic_rafaga <= 0.0:
+			_tic_rafaga = 0.13
+			_rafaga -= 1
+			var s := ProyectilEnemigo.new()
+			s.cuadro = 12
+			var dir := (j.global_position - global_position).normalized()
+			s.velocidad = dir.rotated(randf_range(-0.12, 0.12)) * 200.0
+			s.position = position + Vector2(hacia * 14, -2)
+			get_parent().add_child(s)
+		return
+	# Como Mariel: mantiene distancia
+	var dist := absf(j.global_position.x - global_position.x)
+	var objetivo := 0.0
+	if dist < 80.0:
+		objetivo = -hacia * 55.0
+	elif dist > 150.0:
+		objetivo = hacia * 55.0
+	velocity.x = move_toward(velocity.x, objetivo, 300.0 * delta)
+	_sprite.play("correr" if absf(velocity.x) > 5.0 else "quieto")
+	if is_on_wall() and is_on_floor():
+		velocity.y = -280.0
+	_reloj -= delta
+	if _reloj > 0.0:
+		return
+	_reloj = randf_range(1.6, 2.4)
+	var r := randf()
+	if r < 0.45:
+		_rafaga = 6 if _enojada else 4
+		_tic_rafaga = 0.0
+		if randf() < 0.4:
+			_decir(FRASES["nati"].pick_random())
+	elif r < 0.75:
+		_decir("¡A sembrar!")
+		for i in 2:
+			var semilla := ProyectilEnemigo.new()
+			semilla.cuadro = 12
+			semilla.gravedad = 450.0
+			semilla.velocidad = Vector2((j.global_position.x - global_position.x) * (0.6 + i * 0.5),
+				-220.0)
+			semilla.velocidad.x = clampf(semilla.velocidad.x, -180.0, 180.0)
+			semilla.position = position + Vector2(0, -8)
+			semilla.al_aterrizar = _plantar
+			get_parent().add_child(semilla)
+	else:
+		_decir("¡Bip bip! ¡Modo GTA!")
+		Juego.sonido("tractor")
+		_tractor_t = 2.2
+		_dir_tractor = hacia if hacia != 0.0 else 1.0
+		_tractor.visible = true
+
+
+func _plantar(pos: Vector2) -> void:
+	var nivel := get_tree().get_first_node_in_group("nivel")
+	if nivel == null:
+		return
+	var p := Peligro.new()
+	p.tipo = "planta"
+	p.duracion = 6.0
+	# se planta sobre el suelo más cercano
+	var celda: Vector2i = nivel.mapa.local_to_map(nivel.mapa.to_local(pos + Vector2(0, -4)))
+	p.position = nivel.mapa.map_to_local(celda)
+	nivel.call_deferred("add_child", p)
+
+
 func _decir(texto: String) -> void:
 	Efectos.texto_flotante(get_parent(), global_position + Vector2(0, -30), texto,
 		Color("fff6d5"), 7)
@@ -206,6 +399,9 @@ func recibir_dano(cantidad: int) -> void:
 		dano *= 2
 		Efectos.texto_flotante(get_parent(), global_position + Vector2(0, -20), "¡x2!",
 			Color("ffd166"), 7)
+	if _masaje > 0.0:
+		_masaje = 0.0
+		_decir("¡Auch, contractura!")
 	vida = maxi(vida - dano, 0)
 	_invulnerable = 0.3
 	vida_cambiada.emit(vida, vida_maxima)
@@ -230,11 +426,15 @@ func enojarse() -> void:
 	_enojada = true
 	_durmiendo = 0.0
 	_sprite.rotation = 0.0
-	_decir("¡Ahora sí me enojé!" if id == "clau" else "Ok, ahora es personal.")
+	_decir(ENOJO.get(id, "¡Grrr!"))
 
 
 func _derrotar() -> void:
 	derrotada_ya = true
+	_tractor_t = 0.0
+	_masaje = 0.0
+	if _tractor:
+		_tractor.visible = false
 	remove_from_group("enemigos")
 	collision_layer = 0
 	_sprite.rotation = 0.0

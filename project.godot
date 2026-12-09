@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Los Ñiños Adventure"
 config/description="Plataformero 2D pixel art protagonizado por el grupo de amigos."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/titulo.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [autoload]

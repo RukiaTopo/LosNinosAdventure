@@ -101,3 +101,27 @@ Hay que derrotar a **las dos**. Al vencerlas se unen a la pandilla como personaj
 - **Ataque básico:** *Código Binario*. Dispara unos y ceros.
 - **Súper poder:** *Duda Existencial*. "¿Y si nada existe?": congela a todos los enemigos en pantalla.
 - **Pasiva:** *Siesta filosófica*. Si se queda quieta un rato, se duerme y recupera vida.
+
+---
+
+# Jefes del Nivel 2 (desbloqueables)
+
+En la cima de **La Montaña Ardiente**. Al vencerlos se unen a la pandilla (teclas 9 y 0).
+
+## 🦦 Benjis
+- **Sprite:** hurón blanquecino con chocolate, de torso largo.
+- **Profesión:** TENS (Técnico en Enfermería).
+- **Personalidad:** le gustan los juegos de mesa y se está entrenando en masajes.
+- **Como jefe:** hace una carrera de hurón a toda velocidad y lanza jeringas y meeples. A veces se toma una *pausa para un masajito* y se cura: ¡interrúmpelo golpeándolo!
+- **Ataque básico:** *Jeringa Certera*. Lanza una jeringa rapidísima.
+- **Súper poder:** *Masaje Descontracturante*. Paraliza a los enemigos cercanos (y les hace daño); él recupera 1 de vida.
+- **Pasiva:** *Escurridizo*. Mantén abajo para agacharte y colarte por pasadizos bajitos.
+
+## 🐕 Nati — polola de la Clau
+- **Sprite:** cachorrita pastor alemán.
+- **Profesión:** estudiante de Agronomía (plantas, cultivos, maquinaria).
+- **Personalidad:** le encantan los juegos de disparo y el GTA.
+- **Como jefa:** dispara ráfagas de semillas, siembra plantas espinosas en el suelo y a veces se sube al tractor en *modo GTA*.
+- **Ataque básico:** *Ráfaga de Semillas*. Dispara tres semillas de golpe.
+- **Súper poder:** *Tractor Modo GTA*. Se sube a un tractor y arrasa con todo; es inmune al fuego, la lava y los pinchos mientras maneja.
+- **Pasiva:** *Olfato de Pastor*. Atrae las estrellas cercanas.

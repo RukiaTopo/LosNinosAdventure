@@ -19,6 +19,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_carpeta)
 	Juego.indice_actual = Juego.indice_de("topo")
 	Juego.desbloqueados = []
+	Juego.nivel_actual = 0
 	add_child(load("res://scenes/main.tscn").instantiate())
 
 
