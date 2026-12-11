@@ -40,7 +40,9 @@ func _ready() -> void:
 	_nota.size = Vector2(320, 10)
 	_nota.position = Vector2(0, 104 + Juego.NIVELES.size() * 14 + 2)
 	add_child(_nota)
-	var ayuda := Efectos.etiqueta("↑ ↓ elegir nivel · Enter o Espacio para jugar", 6, Color("c8bfe0"))
+	var texto_ayuda := "Usa los botones para elegir nivel y jugar" if DisplayServer.is_touchscreen_available() \
+		else "Flechas: elegir nivel · Enter o Espacio: jugar"
+	var ayuda := Efectos.etiqueta(texto_ayuda, 6, Color("c8bfe0"))
 	ayuda.size = Vector2(320, 10)
 	ayuda.position = Vector2(0, 166)
 	add_child(ayuda)

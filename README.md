@@ -5,7 +5,19 @@ Plataformero 2D en pixel art protagonizado por nuestro grupo de amigos:
 ¡y además se desbloquean **Clau y Mariel** (jefas del Nivel 1), **Benjis y Nati**
 (jefes del Nivel 2) y **Anita, Caro y Maikol** (jefes del Nivel 3)!
 
-## Cómo jugar
+## 🎮 Jugar sin instalar Godot
+
+- **En el navegador o en el celular** (con botones en la pantalla):
+  👉 https://rukiatopo.github.io/LosNinosAdventure/
+  En el celular, ponlo **horizontal**. Funciona en Android y iPhone.
+- **En Windows**: descarga
+  👉 https://rukiatopo.github.io/LosNinosAdventure/LosNinosAdventure-Windows.zip
+  Descomprímelo y haz doble clic en `Los Ninos Adventure.exe`. Si Windows dice
+  "Windows protegió tu PC", elige **Más información → Ejecutar de todas formas**.
+
+> El progreso del navegador y el del .exe se guardan por separado.
+
+## Cómo jugar con Godot (para editar el juego)
 
 1. Instala **Godot 4.3 o superior** (gratis): https://godotengine.org/download
 2. Abre Godot → **Importar** → elige el archivo `project.godot` de esta carpeta.
@@ -106,7 +118,7 @@ assets/audio/            ← música 8-bit y efectos (generados por tools/genera
 scripts/                 ← código del juego (GDScript)
 scenes/titulo.tscn       ← pantalla de título (menú de niveles)
 scenes/main.tscn         ← escena que arma el nivel elegido
-tools/                   ← generador de sprites y bots de prueba
+tools/                   ← generadores, bots de prueba y exportar.sh (crea el .exe y la versión web)
 ```
 
 ### Cambiar el arte

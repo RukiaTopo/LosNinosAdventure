@@ -40,6 +40,7 @@ func _ready() -> void:
 	_cargar_progreso()
 	_registrar_controles()
 	_preparar_audio()
+	add_child(preload("res://scripts/controles_tactiles.gd").new())
 
 
 # ---------------------------------------------------------------- personajes

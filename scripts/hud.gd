@@ -54,6 +54,7 @@ func iniciar(jugador: Jugador, total_estrellas: int) -> void:
 	var ayuda := _etiqueta(Vector2(0, 170), ANCHO, 5, HORIZONTAL_ALIGNMENT_CENTER)
 	ayuda.text = "A/D mover · Espacio saltar · J atacar · K súper · Q/E o 1-9,0 cambiar · R reiniciar · Esc menú"
 	ayuda.modulate.a = 0.75
+	ayuda.visible = not DisplayServer.is_touchscreen_available()  # en celular están los botones
 
 	_caja_jefes = Control.new()
 	_caja_jefes.visible = false
