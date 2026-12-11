@@ -305,6 +305,72 @@ def tema_jefe3():
     )
 
 
+def tema_mapa():
+    """'Paseo por el Barrio' — Fa mayor, 120 BPM, para caminar por el mapa."""
+    paso = 60 / 120 / 4
+    F2, C2, Dm2, Bb2 = [53, 57, 60, 65], [48, 52, 55, 60], [50, 53, 57, 62], [46, 50, 53, 58]
+    melodia = [
+        (72, 2), (None, 2), (69, 2), (72, 2), (74, 4), (72, 4),
+        (77, 4), (76, 2), (74, 2), (72, 8),
+        (70, 2), (None, 2), (69, 2), (70, 2), (72, 4), (74, 4),
+        (72, 4), (70, 2), (69, 2), (67, 8),
+        (72, 2), (None, 2), (69, 2), (72, 2), (74, 4), (77, 4),
+        (79, 4), (77, 2), (76, 2), (74, 8),
+        (74, 2), (76, 2), (77, 4), (74, 4), (70, 4),
+        (72, 4), (67, 4), (65, 8),
+    ]
+    acordes = [(F2, 16), (Dm2, 16), (Bb2, 16), (C2, 16), (F2, 16), (Dm2, 16), (Bb2, 16), (C2, 8), (F2, 8)]
+    return mezclar(
+        pista(melodia * 2, paso, "triangular", 0.42, caida=0.5),
+        acordes_arpegio(acordes * 2, paso, 0.08),
+        bajo(acordes * 2, paso, 0.42, pulso=2),
+        bateria({"bombo": [0, 8], "caja": [4, 12], "plat": [0, 4, 8, 12]}, 16, paso, 0.22),
+    )
+
+
+def tema_hogar():
+    """'Hogar, Dulce Teddy' — Do mayor, 92 BPM, tranquila (casa de Teddy y tienda)."""
+    paso = 60 / 92 / 4
+    melodia = [
+        (76, 4), (79, 4), (84, 6), (83, 2),
+        (81, 4), (79, 4), (76, 8),
+        (77, 4), (81, 4), (84, 4), (81, 4),
+        (79, 12), (None, 4),
+        (76, 4), (79, 4), (84, 6), (86, 2),
+        (88, 4), (86, 4), (84, 8),
+        (81, 4), (77, 4), (79, 4), (74, 4),
+        (72, 12), (None, 4),
+    ]
+    acordes = [(C, 16), (Am, 16), (F, 16), (G, 16), (C, 16), (Am, 16), (F, 8), (G, 8), (C, 16)]
+    return mezclar(
+        pista(melodia * 2, paso, "cuadrada", 0.2, caida=0.7, ciclo=0.125),
+        acordes_arpegio(acordes * 2, paso, 0.09),
+        bajo(acordes * 2, paso, 0.35, pulso=4),
+    )
+
+
+def tema_castillo():
+    """'Salón de las Puertas' — Re menor, 108 BPM, solemne y aventurera."""
+    paso = 60 / 108 / 4
+    melodia = [
+        (62, 4), (65, 4), (69, 6), (67, 2),
+        (65, 4), (64, 4), (62, 8),
+        (70, 4), (69, 4), (67, 4), (65, 4),
+        (64, 4), (65, 4), (67, 8),
+        (69, 4), (74, 4), (72, 6), (70, 2),
+        (69, 4), (67, 4), (65, 8),
+        (67, 4), (69, 4), (70, 4), (64, 4),
+        (62, 12), (None, 4),
+    ]
+    acordes = [(Dm, 16), (Gm, 16), (Bb, 16), (A, 16), (Dm, 16), (Bb, 16), (Gm, 8), (A, 8), (Dm, 16)]
+    return mezclar(
+        pista(melodia * 2, paso, "cuadrada", 0.24, caida=0.6, ciclo=0.5),
+        acordes_arpegio(acordes * 2, paso, 0.08),
+        bajo(acordes * 2, paso, 0.45, pulso=4),
+        bateria({"bombo": [0, 6, 8], "caja": [12]}, 16, paso, 0.25),
+    )
+
+
 def fanfarria():
     """Jingle de victoria."""
     paso = 60 / 150 / 4
@@ -336,6 +402,14 @@ def sfx():
         "fuego": env(ruido(0.35, 7), 0.15) * 0.35,
         "lava": env(barrido(120, 380, 0.18, "triangular"), 0.1) * 0.45 + env(ruido(0.18, 9), 0.05) * 0.2,
         "rayo": env(barrido(1400, 300, 0.45, ciclo=0.125), 0.35) * 0.35,
+        "comprar": np.concatenate([env(cuadrada(frecuencia(n), 0.05, 0.25), 0.1) for n in (88, 91, 96)]) * 0.4,
+        "guardar": np.concatenate([env(triangular(frecuencia(n), 0.1), 0.25) for n in (72, 76, 79, 84)]) * 0.6,
+        "ladrido": (env(barrido(700, 380, 0.09, ciclo=0.3), 0.06) * 0.45
+                    + env(ruido(0.09, 10), 0.04) * 0.15),
+        "pocion": np.concatenate([env(barrido(400, 900, 0.12, "triangular"), 0.15),
+                                  env(cuadrada(frecuencia(91), 0.08, 0.25), 0.1)]) * 0.45,
+        "puerta": env(barrido(160, 90, 0.16, ciclo=0.4), 0.1) * 0.4 + env(ruido(0.16, 11), 0.05) * 0.15,
+        "escudo": env(barrido(1200, 600, 0.2, "triangular"), 0.15) * 0.45,
         "tractor": (env(barrido(90, 140, 0.4, ciclo=0.3), 0.3) * 0.4 + env(ruido(0.4, 8), 0.2) * 0.15),
     }
     for nombre, datos in efectos.items():
@@ -351,5 +425,8 @@ if __name__ == "__main__":
     guardar_ogg("musica_jefe2", tema_jefe2())
     guardar_ogg("musica_volcan", tema_volcan())
     guardar_ogg("musica_jefe3", tema_jefe3())
+    guardar_ogg("musica_mapa", tema_mapa())
+    guardar_ogg("musica_hogar", tema_hogar())
+    guardar_ogg("musica_castillo", tema_castillo())
     sfx()
     print("Audio generado en", AUDIO)

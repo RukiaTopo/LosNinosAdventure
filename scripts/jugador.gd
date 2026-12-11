@@ -87,6 +87,9 @@ var _bloqueo_control := 0.0
 var _trepando := false
 var _quieto := 0.0          # para la siesta de Mariel
 var _siete_vidas_usada := false
+var _escudo := false          # mejora "Firewall": bloquea un golpe
+var _burbuja: Line2D
+var _suelo_seguro := Vector2.ZERO  # último lugar firme pisado (para la Poción Ctrl+Z)
 var _muerto := false
 var _gano := false
 
@@ -109,8 +112,17 @@ func _ready() -> void:
 	add_child(_tractor)
 	_sprite = AnimatedSprite2D.new()
 	add_child(_sprite)
+	_burbuja = Line2D.new()
+	_burbuja.width = 1.0
+	_burbuja.default_color = Color(0.5, 0.85, 1.0, 0.8)
+	for i in 17:
+		_burbuja.add_point(Vector2.from_angle(TAU * i / 16.0) * 11.0)
+	_burbuja.visible = false
+	add_child(_burbuja)
+	_suelo_seguro = position
 	aplicar_personaje(Juego.personaje_actual())
 	vida = vida_maxima
+	recargar_escudo()
 	vida_cambiada.emit(vida, vida_maxima)
 	Juego.personaje_cambiado.connect(_al_cambiar_personaje)
 	Juego.estrellas_cambiadas.connect(_al_sumar_estrella)
@@ -120,11 +132,11 @@ func _ready() -> void:
 func aplicar_personaje(d: Dictionary) -> void:
 	datos = d
 	var stats: Dictionary = d["stats"]
-	velocidad = 60.0 + 14.0 * stats["velocidad"]
+	velocidad = (60.0 + 14.0 * stats["velocidad"]) * (1.1 if Juego.tiene_mejora("zapatillas") else 1.0)
 	fuerza_salto = 240.0 + 24.0 * stats["salto"]
 	# Al cambiar de personaje se conserva la proporción de vida (no se pierde vida).
 	var proporcion := float(vida) / float(maxi(vida_maxima, 1))
-	vida_maxima = int(stats["vida"]) + (1 if pasiva() == "aguante" else 0)
+	vida_maxima = int(stats["vida"]) + (1 if pasiva() == "aguante" else 0) + Juego.nivel_mejora("corazon")
 	vida = clampi(ceili(proporcion * vida_maxima), 1, vida_maxima)
 	_sprite.sprite_frames = animaciones(d["id"])
 	_sprite.play("quieto")
@@ -243,6 +255,8 @@ func _physics_process(delta: float) -> void:
 		_atacar()
 	if Input.is_action_just_pressed("super") and _enfriamiento_super <= 0.0:
 		_usar_super()
+	if Input.is_action_just_pressed("usar_pocion"):
+		tomar_pocion()
 
 	move_and_slide()
 	_revisar_entorno()
@@ -251,6 +265,11 @@ func _physics_process(delta: float) -> void:
 	_olfato()
 	_microscopio()
 	_bailar(delta)
+
+	if is_on_floor() and _invulnerable <= 0.0:
+		_suelo_seguro = global_position
+	if _burbuja.visible:
+		_burbuja.rotation += delta * 2.0
 
 	if global_position.y > limite_caida:
 		morir()
@@ -294,7 +313,7 @@ func _actualizar_temporizadores(delta: float) -> void:
 	_enfriamiento_ataque -= delta
 	_bloqueo_control -= delta
 	if _enfriamiento_super > 0.0:
-		_enfriamiento_super -= delta
+		_enfriamiento_super -= delta * (1.3 if Juego.tiene_mejora("ram") else 1.0)
 		var total: float = SUPERS.get(id_super(), {"enfriamiento": 1.0})["enfriamiento"]
 		super_cambiado.emit(1.0 - clampf(_enfriamiento_super / total, 0.0, 1.0))
 	if _poder_activo > 0.0:
@@ -370,11 +389,13 @@ func _cabe_de_pie() -> bool:
 
 
 ## Nati: atrae las estrellas cercanas.
+## Mejora "Imán USB": lo mismo para toda la pandilla, con menos alcance.
 func _olfato() -> void:
-	if pasiva() != "olfato_pastor":
+	var alcance := 64.0 if pasiva() == "olfato_pastor" else (48.0 if Juego.tiene_mejora("iman") else 0.0)
+	if alcance <= 0.0:
 		return
 	for e in get_tree().get_nodes_in_group("estrellas"):
-		if e.visible and e.global_position.distance_to(global_position) < 64.0:
+		if e.visible and e.global_position.distance_to(global_position) < alcance:
 			e.global_position = e.global_position.move_toward(global_position, 3.0)
 
 
@@ -456,7 +477,7 @@ func _siesta(delta: float, eje: float) -> void:
 
 # ------------------------------------------------------------ ataque básico
 func _atacar() -> void:
-	_enfriamiento_ataque = ENFRIAMIENTO_ATAQUE
+	_enfriamiento_ataque = ENFRIAMIENTO_ATAQUE * (0.75 if Juego.tiene_mejora("teclado") else 1.0)
 	Juego.sonido("ataque")
 	var cfg: Dictionary = ATAQUES.get(datos["ataque_basico"]["id"], ATAQUES["tizazo"])
 	if cfg.get("cuerpo_a_cuerpo", false):
@@ -727,6 +748,13 @@ func tocar_enemigo(enemigo: Node2D) -> void:
 func recibir_dano(cantidad: int, desde: Vector2) -> void:
 	if _invulnerable > 0.0 or _muerto or _gano or super_activo("comeback_kpop"):
 		return
+	if _escudo:
+		_escudo = false
+		_burbuja.visible = false
+		_invulnerable = 1.0
+		Juego.sonido("escudo")
+		_texto("¡Firewall!", Color("7ff0ff"))
+		return
 	vida -= cantidad
 	if vida <= 0 and pasiva() == "siete_vidas" and not _siete_vidas_usada:
 		_siete_vidas_usada = true
@@ -745,6 +773,8 @@ func recibir_dano(cantidad: int, desde: Vector2) -> void:
 
 func morir() -> void:
 	if _muerto:
+		return
+	if _ctrl_z():
 		return
 	_muerto = true
 	vida = 0
@@ -774,6 +804,8 @@ func reaparecer(pos: Vector2) -> void:
 	vida_cambiada.emit(vida, vida_maxima)
 	_invulnerable = 1.0
 	_terminar_super()
+	_suelo_seguro = pos
+	recargar_escudo()
 
 
 ## Teletransporte al punto de control (pinchos, Supervisor...).
@@ -786,3 +818,42 @@ func teletransportar(pos: Vector2) -> void:
 func ganar() -> void:
 	_gano = true
 	_terminar_super()
+
+
+# ------------------------------------------------------- objetos de la tienda
+## Poción de Cura (tecla F): recupera 2 corazones.
+func tomar_pocion() -> void:
+	if _muerto or _gano:
+		return
+	if vida >= vida_maxima:
+		_texto("¡Vida llena!", Color.WHITE)
+		return
+	if not Juego.usar_pocion("cura"):
+		_texto("Sin pociones", Color("c8bfe0"))
+		return
+	vida = mini(vida + 2, vida_maxima)
+	vida_cambiada.emit(vida, vida_maxima)
+	Juego.sonido("pocion")
+	_texto("+2 vida", Color("ff7f9e"))
+	Efectos.polvo(get_parent(), global_position, Color("ff7f9e"), 10)
+
+
+## Poción Ctrl+Z: al morir, revive en el último suelo firme con la vida llena.
+func _ctrl_z() -> bool:
+	if _gano or not Juego.usar_pocion("ctrlz"):
+		return false
+	global_position = _suelo_seguro
+	velocity = Vector2.ZERO
+	vida = vida_maxima
+	vida_cambiada.emit(vida, vida_maxima)
+	_invulnerable = 2.0
+	Juego.sonido("pocion")
+	_texto("¡Ctrl+Z!", Color("4fd17a"))
+	Efectos.polvo(get_parent(), global_position, Color("4fd17a"), 14)
+	return true
+
+
+## Mejora Firewall: el escudo vuelve al encender un farol o al revivir.
+func recargar_escudo() -> void:
+	_escudo = Juego.tiene_mejora("firewall")
+	_burbuja.visible = _escudo

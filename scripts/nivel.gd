@@ -81,12 +81,9 @@ func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("reiniciar"):
 		Juego.reiniciar_nivel()
 	if Input.is_action_just_pressed("menu"):
-		Juego.ir_al_titulo()
+		Juego.volver_al_castillo()
 	if _nivel_terminado and Input.is_action_just_pressed("aceptar"):
-		if Juego.nivel_actual + 1 < Juego.NIVELES.size():
-			Juego.jugar_nivel(Juego.nivel_actual + 1)
-		else:
-			Juego.ir_al_titulo()
+		Juego.volver_al_castillo()
 	if _camara:
 		var centro := _camara.get_screen_center_position()
 		# el fondo se mueve más lento que el nivel (efecto parallax)
@@ -216,7 +213,7 @@ func _construir(filas: PackedStringArray) -> void:
 				"C":
 					var c := PuntoControl.new()
 					c.position = centro
-					c.activado.connect(func(p): punto_control = p.global_position)
+					c.activado.connect(_al_encender_farol)
 					add_child(c)
 				"f":
 					var fuego := Peligro.new()
@@ -584,11 +581,16 @@ func _jefa_derrotada(_jefe: Jefe) -> void:
 		Juego.musica(config["musica"])
 
 
+func _al_encender_farol(farol: Node2D) -> void:
+	punto_control = farol.global_position
+	if jugador:
+		jugador.recargar_escudo()
+
+
 func _nivel_completado() -> void:
 	_nivel_terminado = true
-	Juego.completar_nivel()
+	var ganadas := Juego.completar_nivel()
 	Juego.musica("victoria")
-	var siguiente := "Enter: siguiente nivel" if Juego.nivel_actual + 1 < Juego.NIVELES.size() \
-		else "Enter: volver al menú"
 	hud.mostrar_mensaje("¡Nivel completado!",
-		"Estrellas: %d / %d\n%s · R: repetir" % [Juego.estrellas, total_estrellas, siguiente])
+		"Estrellas: %d / %d  (+%d a tu monedero)\nEnter: volver al castillo · R: repetir\n¡Recuerda guardar en la casa de Teddy!"
+		% [Juego.estrellas, total_estrellas, ganadas])

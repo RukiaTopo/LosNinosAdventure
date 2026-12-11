@@ -2,15 +2,20 @@ extends Node
 ## Estado global del juego (autoload llamado "Juego").
 ## - Carga los personajes desde data/personajes.json
 ## - Registra los controles (teclado y mando)
-## - Guarda el progreso: estrellas, personaje elegido y personajes desbloqueados
+## - La partida (personajes, niveles, monedero de estrellas, mochila y mejoras)
+##   se guarda a mano en la casa de Teddy
 ## - Reproduce la música y los efectos de sonido
 
 signal personaje_cambiado(datos: Dictionary)
 signal estrellas_cambiadas(total: int)
 signal personajes_desbloqueados
+signal monedero_cambiado(total: int)
+signal mochila_cambiada
 
 const RUTA_PERSONAJES := "res://data/personajes.json"
-const RUTA_PROGRESO := "user://progreso.cfg"
+const RUTA_PROGRESO := "user://progreso.cfg"  # versión antigua (se guardaba sola)
+const RUTA_PARTIDA := "user://partida.cfg"
+const RUTA_TIENDA := "res://data/tienda.json"
 const MAX_PERSONAJES := 13
 const NIVELES := [
 	{"archivo": "res://niveles/nivel_01.txt", "nombre": "Nivel 1: Las Afueras"},
@@ -19,6 +24,7 @@ const NIVELES := [
 ]
 const ESCENA_NIVEL := "res://scenes/main.tscn"
 const ESCENA_TITULO := "res://scenes/titulo.tscn"
+const ESCENA_MUNDO := "res://scenes/mundo.tscn"
 
 var personajes: Array = []
 var indice_actual := 0
@@ -27,6 +33,17 @@ var desbloqueados: Array = []  # ids de personajes que empezaron bloqueados y ya
 var niveles_completados: Array = []  # índices de niveles terminados
 var nivel_actual := 0
 var _estrellas_al_iniciar_nivel := 0
+
+# Partida
+var monedero := 0                       # estrellas para gastar en la tienda
+var mochila := {"cura": 0, "ctrlz": 0}  # pociones
+var mejoras := {}                       # id de mejora -> veces comprada
+var sin_guardar := false
+var tienda := {}                        # catálogo (data/tienda.json)
+
+# Dónde está el jugador en el mundo (mapa, casa, tienda, castillo)
+var lugar := "mapa"
+var entrada := "inicio"
 
 var _musica: AudioStreamPlayer
 var _musica_actual := ""
@@ -37,6 +54,7 @@ var _reproductores: Array[AudioStreamPlayer] = []
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_cargar_personajes()
+	_cargar_tienda()
 	_cargar_progreso()
 	_registrar_controles()
 	_preparar_audio()
@@ -92,22 +110,126 @@ func desbloquear(ids: Array) -> void:
 	for id in ids:
 		if not id in desbloqueados:
 			desbloqueados.append(id)
-	_guardar_progreso()
+	sin_guardar = true
 	personajes_desbloqueados.emit()
 
 
 func _cargar_progreso() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(RUTA_PROGRESO) == OK:
+	if cfg.load(RUTA_PARTIDA) == OK:
+		desbloqueados = cfg.get_value("partida", "desbloqueados", [])
+		niveles_completados = cfg.get_value("partida", "niveles_completados", [])
+		monedero = cfg.get_value("partida", "monedero", 0)
+		mochila.merge(cfg.get_value("partida", "mochila", {}), true)
+		mejoras = cfg.get_value("partida", "mejoras", {})
+		var i := indice_de(cfg.get_value("partida", "personaje", "topo"))
+		if i >= 0 and esta_disponible(i):
+			indice_actual = i
+	elif cfg.load(RUTA_PROGRESO) == OK:  # progreso de antes de que existiera la casa de Teddy
 		desbloqueados = cfg.get_value("progreso", "desbloqueados", [])
 		niveles_completados = cfg.get_value("progreso", "niveles_completados", [])
+	sin_guardar = false
 
 
-func _guardar_progreso() -> void:
+func hay_partida() -> bool:
+	return FileAccess.file_exists(RUTA_PARTIDA) or FileAccess.file_exists(RUTA_PROGRESO)
+
+
+func continuar_partida() -> void:
+	_cargar_progreso()
+	monedero_cambiado.emit(monedero)
+	mochila_cambiada.emit()
+
+
+func nueva_partida() -> void:
+	desbloqueados = []
+	niveles_completados = []
+	monedero = 0
+	mochila = {"cura": 0, "ctrlz": 0}
+	mejoras = {}
+	indice_actual = maxi(0, indice_de("topo"))
+	sin_guardar = false
+	monedero_cambiado.emit(monedero)
+	mochila_cambiada.emit()
+
+
+## Se llama desde la casa de Teddy.
+func guardar_partida() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("progreso", "desbloqueados", desbloqueados)
-	cfg.set_value("progreso", "niveles_completados", niveles_completados)
-	cfg.save(RUTA_PROGRESO)
+	cfg.set_value("partida", "desbloqueados", desbloqueados)
+	cfg.set_value("partida", "niveles_completados", niveles_completados)
+	cfg.set_value("partida", "monedero", monedero)
+	cfg.set_value("partida", "mochila", mochila)
+	cfg.set_value("partida", "mejoras", mejoras)
+	cfg.set_value("partida", "personaje", personaje_actual()["id"])
+	cfg.save(RUTA_PARTIDA)
+	sin_guardar = false
+
+
+# --------------------------------------------------------------------- tienda
+func _cargar_tienda() -> void:
+	var datos = JSON.parse_string(FileAccess.get_file_as_string(RUTA_TIENDA))
+	if typeof(datos) == TYPE_DICTIONARY:
+		tienda = datos
+
+
+func objeto(id: String) -> Dictionary:
+	for o in tienda.get("objetos", []):
+		if o["id"] == id:
+			return o
+	return {}
+
+
+func objetos_de(vendedor: String) -> Array:
+	return tienda.get("objetos", []).filter(func(o): return o["vendedor"] == vendedor)
+
+
+## Cuántas veces se compró una mejora (0 = no la tienes).
+func nivel_mejora(id: String) -> int:
+	return int(mejoras.get(id, 0))
+
+
+func tiene_mejora(id: String) -> bool:
+	return nivel_mejora(id) > 0
+
+
+## Precio actual, o -1 si ya no se puede comprar más.
+func precio(o: Dictionary) -> int:
+	if o["tipo"] == "pocion":
+		return o["precio"] if int(mochila.get(o["id"], 0)) < int(o["maximo"]) else -1
+	var n := nivel_mejora(o["id"])
+	return int(o["precios"][n]) if n < o["precios"].size() else -1
+
+
+## Devuelve "" si se compró, o el motivo por el que no se pudo.
+func comprar(id: String) -> String:
+	var o := objeto(id)
+	if o.is_empty():
+		return "Ese objeto no existe"
+	var p := precio(o)
+	if p < 0:
+		return "¡Ya tienes el máximo!" if o["tipo"] == "pocion" else "¡Ya tienes esta mejora!"
+	if monedero < p:
+		return "Te faltan %d estrellas" % (p - monedero)
+	monedero -= p
+	if o["tipo"] == "pocion":
+		mochila[id] = int(mochila.get(id, 0)) + 1
+		mochila_cambiada.emit()
+	else:
+		mejoras[id] = nivel_mejora(id) + 1
+	sin_guardar = true
+	monedero_cambiado.emit(monedero)
+	return ""
+
+
+## Gasta una poción de la mochila. Devuelve false si no quedaban.
+func usar_pocion(id: String) -> bool:
+	if int(mochila.get(id, 0)) <= 0:
+		return false
+	mochila[id] -= 1
+	sin_guardar = true
+	mochila_cambiada.emit()
+	return true
 
 
 # ------------------------------------------------------------------ estrellas
@@ -136,15 +258,31 @@ func nivel_disponible(i: int) -> bool:
 	return (i - 1) in niveles_completados or (i == 1 and "clau" in desbloqueados)
 
 
-func completar_nivel() -> void:
+## Marca el nivel como terminado y pasa las estrellas al monedero. Devuelve cuántas.
+func completar_nivel() -> int:
 	if not nivel_actual in niveles_completados:
 		niveles_completados.append(nivel_actual)
-		_guardar_progreso()
+	monedero += estrellas
+	sin_guardar = true
+	monedero_cambiado.emit(monedero)
+	return estrellas
 
 
 func jugar_nivel(i: int) -> void:
 	nivel_actual = i
 	get_tree().call_deferred("change_scene_to_file", ESCENA_NIVEL)
+
+
+## Va a un lugar del mundo: "mapa", "casa", "tienda" o "castillo".
+## `desde` indica en qué puerta aparece el personaje.
+func ir_a(nuevo_lugar: String, desde := "inicio") -> void:
+	lugar = nuevo_lugar
+	entrada = desde
+	get_tree().call_deferred("change_scene_to_file", ESCENA_MUNDO)
+
+
+func volver_al_castillo() -> void:
+	ir_a("castillo", "puerta%d" % nivel_actual)
 
 
 func ir_al_titulo() -> void:
@@ -202,6 +340,8 @@ func _registrar_controles() -> void:
 	_accion("izquierda", [KEY_A, KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], JOY_AXIS_LEFT_X, -1.0)
 	_accion("derecha", [KEY_D, KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT], JOY_AXIS_LEFT_X, 1.0)
 	_accion("abajo", [KEY_S, KEY_DOWN], [JOY_BUTTON_DPAD_DOWN], JOY_AXIS_LEFT_Y, 1.0)
+	_accion("arriba", [KEY_W, KEY_UP], [JOY_BUTTON_DPAD_UP], JOY_AXIS_LEFT_Y, -1.0)
+	_accion("usar_pocion", [KEY_F], [JOY_BUTTON_LEFT_STICK])
 	_accion("saltar", [KEY_SPACE, KEY_W, KEY_UP], [JOY_BUTTON_A])
 	_accion("atacar", [KEY_J, KEY_Z], [JOY_BUTTON_X])
 	_accion("super", [KEY_K, KEY_X], [JOY_BUTTON_Y, JOY_BUTTON_B])

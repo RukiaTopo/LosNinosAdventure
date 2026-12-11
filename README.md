@@ -22,11 +22,44 @@ Plataformero 2D en pixel art protagonizado por nuestro grupo de amigos:
 1. Instala **Godot 4.3 o superior** (gratis): https://godotengine.org/download
 2. Abre Godot → **Importar** → elige el archivo `project.godot` de esta carpeta.
 3. Pulsa **F5** (o el botón ▶ arriba a la derecha).
-4. En la pantalla de título elige el nivel con ↑ ↓ y pulsa **Enter**.
+4. Elige **Continuar** o **Nueva partida**: apareces en el mapa.
 
 > **¿Ya tenías una versión anterior?** Descarga el ZIP nuevo, descomprímelo
 > (puedes borrar la carpeta vieja) e impórtalo igual que antes. Tu progreso
-> (personajes desbloqueados) se guarda aparte, así que no se pierde.
+> anterior (personajes desbloqueados y niveles) se carga con **Continuar**.
+
+## 🗺️ El mapa
+
+Después del título apareces en un mapita verde con caminos de tierra. Camina con
+las flechas (o WASD) y pulsa **J** (ataque básico) frente a cada lugar para entrar:
+
+| Lugar | Qué hay adentro |
+|---|---|
+| 🐩 **Casa de Teddy** | La casita kawaii de Teddy, el poodle beige. Háblale con **J** para **guardar la partida** (¡o para hacerle cariño!). |
+| 🏪 **Tienda** | 🐭 **Gringo** (ratón rubio con lentes) vende **pociones** y 🐭 **Xelox** (ratón gris oscuro con lentes) vende **mejoras**. Se paga con estrellas. |
+| 🏰 **Castillo** | Un salón con una puerta por nivel. Las puertas con reja todavía están bloqueadas. |
+
+**Las estrellas son tu plata:** cuando terminas un nivel, las estrellas que juntaste
+pasan a tu **monedero**. Puedes repetir niveles para juntar más.
+
+**Guardar:** la partida se guarda **solo con Teddy**. Si cierras el juego sin
+guardar, pierdes lo que hiciste desde la última vez (arriba a la izquierda dice
+"Partida sin guardar" cuando tienes cambios).
+
+### Tienda
+
+| Objeto | Precio | Qué hace |
+|---|---|---|
+| 🧪 Poción de Cura | 5 ★ | Recupera 2 corazones. Úsala con **F** (máximo 9). |
+| 🧪 Poción Ctrl+Z | 15 ★ | Automática: si pierdes todos los corazones, revives con la vida llena (máximo 3). |
+| ❤️ Corazón de Silicio | 25 ★ / 45 ★ | +1 corazón máximo para toda la pandilla (se compra 2 veces). |
+| 🧲 Imán USB | 20 ★ | Las estrellas cercanas vuelan hacia ti. |
+| 👟 Zapatillas Gamer | 25 ★ | Corres 10% más rápido. |
+| ⌨️ Teclado Mecánico | 30 ★ | El ataque básico se puede usar 25% más seguido. |
+| 💾 RAM Extra | 35 ★ | El súper se recarga 30% más rápido. |
+| 🛡️ Firewall | 40 ★ | Un escudo bloquea el primer golpe; se recarga en cada farol. |
+
+Los precios y textos están en `data/tienda.json` (se pueden cambiar).
 
 ## Controles
 
@@ -40,8 +73,12 @@ Plataformero 2D en pixel art protagonizado por nuestro grupo de amigos:
 | Agacharse (Benjis) | mantener S / ↓ | |
 | Escarbar hacia abajo (Topo) | mantener S/↓ + súper | |
 | Reiniciar nivel | R | Back |
-| Siguiente nivel (al ganar) | Enter | Start |
-| Volver al menú | Esc | |
+| Tomar Poción de Cura | F | Clic stick izq. |
+| Volver al castillo (al ganar) | Enter | Start |
+| Salir del nivel al castillo | Esc | |
+| **En el mapa:** caminar | Flechas o WASD | Stick / cruceta |
+| **En el mapa:** entrar / hablar | J | X |
+| **En el mapa:** salir de un lugar | Esc o K (o pisar la alfombra de la puerta) | |
 
 ## Nivel 1: cada amigo tiene su momento
 
@@ -116,7 +153,9 @@ niveles/nivel_03.txt     ← el volcán (se genera con tools/generar_nivel_03.py
 assets/sprites/          ← pixel art (provisional, se puede reemplazar)
 assets/audio/            ← música 8-bit y efectos (generados por tools/generar_musica.py)
 scripts/                 ← código del juego (GDScript)
-scenes/titulo.tscn       ← pantalla de título (menú de niveles)
+data/tienda.json         ← lo que venden Gringo y Xelox (precios y textos)
+scenes/titulo.tscn       ← pantalla de título (Continuar / Nueva partida)
+scenes/mundo.tscn        ← el mapa, la casa de Teddy, la tienda y el castillo
 scenes/main.tscn         ← escena que arma el nivel elegido
 tools/                   ← generadores, bots de prueba y exportar.sh (crea el .exe y la versión web)
 ```

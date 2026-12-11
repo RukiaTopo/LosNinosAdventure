@@ -11,6 +11,7 @@ var forzar := false  # para probar en el computador (ver tools/prueba_tactil.gd)
 var _juego: Array[Node] = []   # botones durante el nivel
 var _titulo: Array[Node] = []  # botones del menú de niveles
 var _fin: Array[Node] = []     # botón "siguiente" al ganar un nivel
+var _mundo: Array[Node] = []   # botones en el mapa, la casa de Teddy, la tienda y el castillo
 var _girar: Label
 var _activo := false
 
@@ -41,10 +42,23 @@ func _ready() -> void:
 	# Menú y reiniciar, pequeñitos abajo al centro
 	_juego.append(_boton("menu", "<menu>", "", Vector2(136, 162), 16))
 	_juego.append(_boton("reiniciar", "R", "", Vector2(168, 162), 16))
+	# Poción de cura
+	_juego.append(_boton("usar_pocion", "F", "poción", Vector2(226, 108), 20))
+
+	# --- mapa y lugares (vista desde arriba) ---
+	_mundo.append(_boton("arriba", "<arriba>", "", Vector2(30, 98), 28))
+	_mundo.append(_boton("abajo", "<abajo>", "", Vector2(30, 148), 28))
+	_mundo.append(_boton("izquierda", "<izq>", "", Vector2(4, 123), 28))
+	_mundo.append(_boton("derecha", "<der>", "", Vector2(56, 123), 28))
+	_mundo.append(_boton("atacar", "J", "entrar", Vector2(276, 122), 36))
+	_mundo.append(_boton("super", "K", "volver", Vector2(246, 150), 24))
+	_mundo.append(_boton("personaje_anterior", "Q", "", Vector2(250, 62), 22))
+	_mundo.append(_boton("personaje_siguiente", "E", "", Vector2(292, 62), 22))
+	_mundo.append(_boton("menu", "<menu>", "", Vector2(152, 162), 16))
 
 	# --- menú de niveles ---
-	_titulo.append(_boton("ui_up", "<arriba>", "", Vector2(8, 104), 30))
-	_titulo.append(_boton("ui_down", "<abajo>", "", Vector2(8, 140), 30))
+	_titulo.append(_boton("arriba", "<arriba>", "", Vector2(8, 104), 30))
+	_titulo.append(_boton("abajo", "<abajo>", "", Vector2(8, 140), 30))
 	_titulo.append(_boton("aceptar", "<der>", "jugar", Vector2(276, 122), 38))
 
 	# --- nivel terminado ---
@@ -63,7 +77,9 @@ func _process(_delta: float) -> void:
 	var nivel := get_tree().get_first_node_in_group("nivel")
 	var modo := ""
 	if activo and escena:
-		if nivel == null:
+		if get_tree().get_first_node_in_group("mundo") != null:
+			modo = "mundo"
+		elif nivel == null:
 			modo = "titulo"
 		elif nivel.get("_nivel_terminado"):
 			modo = "fin"
@@ -75,6 +91,8 @@ func _process(_delta: float) -> void:
 		b.visible = modo == "titulo"
 	for b in _fin:
 		b.visible = modo == "fin"
+	for b in _mundo:
+		b.visible = modo == "mundo"
 	var tam := DisplayServer.window_get_size()
 	_girar.visible = activo and tam.y > tam.x
 

@@ -19,7 +19,7 @@ const PASOS := [
 	{"pj": "pavito", "planear": 172.0},           # mar de lava
 	{"pj": "topo", "ir": 189.5},
 	{"pj": "chivo", "pelea": "final"},            # Caro y Maikol
-	{"pj": "topo", "ir": 216.0},                  # bandera
+	{"pj": "topo", "ir": 217.5},                  # bandera
 ]
 
 var _carpeta := "user://capturas"

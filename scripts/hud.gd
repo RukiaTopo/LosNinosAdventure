@@ -20,6 +20,7 @@ var _submensaje: Label
 var _aviso: Label
 var _caja_jefes: Control
 var _barras_jefes := {}
+var _pociones := {}  # id -> Label con la cantidad
 
 
 func iniciar(jugador: Jugador, total_estrellas: int) -> void:
@@ -33,6 +34,28 @@ func iniciar(jugador: Jugador, total_estrellas: int) -> void:
 
 	_icono(Rect2(0, 0, 8, 8), Vector2(6, 15))
 	_texto_estrellas = _etiqueta(Vector2(16, 13), 60, 7)
+
+	# Pociones de la mochila (solo se ven si tienes)
+	for n in 2:
+		var id: String = ["cura", "ctrlz"][n]
+		var caja := Control.new()
+		caja.position = Vector2(5 + n * 22, 23)
+		add_child(caja)
+		var icono := TextureRect.new()
+		var at := AtlasTexture.new()
+		at.atlas = preload("res://assets/sprites/mundo/objetos.png")
+		at.region = Rect2(n * 16, 0, 16, 16)
+		icono.texture = at
+		icono.scale = Vector2(0.625, 0.625)
+		caja.add_child(icono)
+		var l := _etiqueta(Vector2(10, 0), 14, 6, HORIZONTAL_ALIGNMENT_LEFT, caja)
+		_pociones[id] = l
+	var tecla := _etiqueta(Vector2(48, 23), 30, 5)
+	tecla.text = "F: curar"
+	tecla.modulate.a = 0.7
+	_pociones["tecla"] = tecla
+	Juego.mochila_cambiada.connect(_al_cambiar_mochila)
+	_al_cambiar_mochila()
 
 	_caja_retratos = Control.new()
 	add_child(_caja_retratos)
@@ -52,7 +75,7 @@ func iniciar(jugador: Jugador, total_estrellas: int) -> void:
 	add_child(_barra)
 
 	var ayuda := _etiqueta(Vector2(0, 170), ANCHO, 5, HORIZONTAL_ALIGNMENT_CENTER)
-	ayuda.text = "A/D mover · Espacio saltar · J atacar · K súper · Q/E o 1-9,0 cambiar · R reiniciar · Esc menú"
+	ayuda.text = "A/D mover · Espacio saltar · J atacar · K súper · F poción · Q/E o 1-9,0 cambiar · R reiniciar · Esc castillo"
 	ayuda.modulate.a = 0.75
 	ayuda.visible = not DisplayServer.is_touchscreen_available()  # en celular están los botones
 
@@ -137,6 +160,15 @@ func _al_cambiar_vida(actual: int, maxima: int) -> void:
 	for i in maxima:
 		var lleno := i < actual
 		_icono(Rect2(8 if lleno else 16, 0, 8, 8), Vector2(i * 9, 0), _caja_corazones)
+
+
+func _al_cambiar_mochila() -> void:
+	for id in ["cura", "ctrlz"]:
+		var n := int(Juego.mochila.get(id, 0))
+		_pociones[id].text = "x%d" % n
+		_pociones[id].get_parent().visible = n > 0
+	_pociones["tecla"].visible = int(Juego.mochila.get("cura", 0)) > 0 \
+		and not DisplayServer.is_touchscreen_available()
 
 
 func _al_cambiar_estrellas(total: int) -> void:

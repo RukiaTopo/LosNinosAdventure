@@ -159,3 +159,22 @@ finales. Al vencerlos se unen a la pandilla (como ya no quedan teclas de número
 - **Ataque básico:** *Papas Fritas Express*. Papas rapidísimas.
 - **Súper poder:** *Pedido Agrandado*. Llueven hamburguesas sobre todos los enemigos en pantalla y él recupera 1 corazón.
 - **Pasiva:** *Ojo de Microscopio*. Las estrellas ocultas cercanas se le revelan solas.
+
+---
+
+# Personajes del mapa (NPC)
+
+## 🐩 Teddy
+- **Sprite:** perrito poodle beige, crespito.
+- **Dónde está:** en su casita de perro del mapa y adentro de su casita kawaii.
+- **Qué hace:** guarda la partida. También se le puede hacer cariño.
+
+## 🐭 Gringo — informático
+- **Sprite:** ratón rubio con lentes.
+- **Dónde está:** en la tienda, detrás del mesón. Vende **pociones**.
+- **Más adelante:** se podrá desbloquear como personaje jugable.
+
+## 🐭 Xelox — informático
+- **Sprite:** ratón gris oscuro con lentes.
+- **Dónde está:** en la tienda, detrás del mesón. Vende **mejoras**.
+- **Más adelante:** se podrá desbloquear como personaje jugable.

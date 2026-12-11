@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "nota": "Catálogo de la tienda de Gringo y Xelox. Los precios son en estrellas. 'icono' es el número de cuadro en assets/sprites/mundo/objetos.png",
+  "vendedores": {
+    "gringo": {
+      "nombre": "Gringo",
+      "titulo": "Pociones de Gringo",
+      "frases": [
+        "¿Probaste apagarlo y prenderlo?",
+        "Pociones recién compiladas.",
+        "En mi máquina funcionan perfecto.",
+        "Ojo: no son compatibles con Internet Explorer."
+      ]
+    },
+    "xelox": {
+      "nombre": "Xelox",
+      "titulo": "Mejoras de Xelox",
+      "frases": [
+        "Eso no es un bug, es una feature.",
+        "Mejoras con cero errores... creo.",
+        "¿Leíste la documentación? Yo tampoco.",
+        "Actualización instalada al 99%."
+      ]
+    }
+  },
+  "objetos": [
+    {
+      "id": "cura",
+      "vendedor": "gringo",
+      "tipo": "pocion",
+      "nombre": "Poción de Cura",
+      "icono": 0,
+      "precio": 5,
+      "maximo": 9,
+      "descripcion": "Recupera 2 corazones. Úsala en el nivel con F (o el botón F en el celular)."
+    },
+    {
+      "id": "ctrlz",
+      "vendedor": "gringo",
+      "tipo": "pocion",
+      "nombre": "Poción Ctrl+Z",
+      "icono": 1,
+      "precio": 15,
+      "maximo": 3,
+      "descripcion": "Se usa sola: si pierdes todos los corazones, deshace el error y revives con la vida llena."
+    },
+    {
+      "id": "corazon",
+      "vendedor": "xelox",
+      "tipo": "mejora",
+      "nombre": "Corazón de Silicio",
+      "icono": 2,
+      "precios": [25, 45],
+      "descripcion": "+1 corazón máximo para toda la pandilla. Se puede comprar 2 veces."
+    },
+    {
+      "id": "iman",
+      "vendedor": "xelox",
+      "tipo": "mejora",
+      "nombre": "Imán USB",
+      "icono": 5,
+      "precios": [20],
+      "descripcion": "Las estrellas cercanas vuelan hacia ti."
+    },
+    {
+      "id": "zapatillas",
+      "vendedor": "xelox",
+      "tipo": "mejora",
+      "nombre": "Zapatillas Gamer",
+      "icono": 6,
+      "precios": [25],
+      "descripcion": "Toda la pandilla corre un 10% más rápido."
+    },
+    {
+      "id": "teclado",
+      "vendedor": "xelox",
+      "tipo": "mejora",
+      "nombre": "Teclado Mecánico",
+      "icono": 3,
+      "precios": [30],
+      "descripcion": "El ataque básico se puede usar un 25% más seguido."
+    },
+    {
+      "id": "ram",
+      "vendedor": "xelox",
+      "tipo": "mejora",
+      "nombre": "RAM Extra",
+      "icono": 4,
+      "precios": [35],
+      "descripcion": "El súper poder se recarga un 30% más rápido."
+    },
+    {
+      "id": "firewall",
+      "vendedor": "xelox",
+      "tipo": "mejora",
+      "nombre": "Firewall",
+      "icono": 7,
+      "precios": [40],
+      "descripcion": "Un escudo bloquea el primer golpe. Se recarga al encender un farol o al revivir."
+    }
+  ]
+}

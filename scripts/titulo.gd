@@ -1,7 +1,9 @@
 extends Node2D
-## Pantalla de título: nombre del juego, la pandilla y el menú de niveles.
+## Pantalla de título: nombre del juego, la pandilla y "Continuar / Nueva partida".
+## Los niveles se eligen dentro del castillo, en el mapa.
 
 var _opciones: Array[Label] = []
+var _acciones: Array[String] = []
 var _elegida := 0
 var _nota: Label
 
@@ -30,29 +32,25 @@ func _ready() -> void:
 
 	_crear_pandilla()
 
-	for i in Juego.NIVELES.size():
+	if Juego.hay_partida():
+		_acciones.append("continuar")
+	_acciones.append("nueva")
+	for i in _acciones.size():
 		var l := Efectos.etiqueta("", 9, Color.WHITE)
 		l.size = Vector2(320, 12)
-		l.position = Vector2(0, 104 + i * 14)
+		l.position = Vector2(0, 108 + i * 16)
 		add_child(l)
 		_opciones.append(l)
 	_nota = Efectos.etiqueta("", 6, Color("ff9db8"))
 	_nota.size = Vector2(320, 10)
-	_nota.position = Vector2(0, 104 + Juego.NIVELES.size() * 14 + 2)
+	_nota.position = Vector2(0, 110 + _acciones.size() * 16)
 	add_child(_nota)
-	var texto_ayuda := "Usa los botones para elegir nivel y jugar" if DisplayServer.is_touchscreen_available() \
-		else "Flechas: elegir nivel · Enter o Espacio: jugar"
+	var texto_ayuda := "Usa los botones para elegir y jugar" if DisplayServer.is_touchscreen_available() \
+		else "Flechas: elegir · Enter o Espacio: aceptar"
 	var ayuda := Efectos.etiqueta(texto_ayuda, 6, Color("c8bfe0"))
 	ayuda.size = Vector2(320, 10)
 	ayuda.position = Vector2(0, 166)
 	add_child(ayuda)
-
-	# Empieza en el primer nivel que falte por completar
-	for i in Juego.NIVELES.size():
-		if Juego.nivel_disponible(i):
-			_elegida = i
-			if not i in Juego.niveles_completados:
-				break
 	_actualizar()
 
 
@@ -80,32 +78,27 @@ func _crear_pandilla() -> void:
 
 func _actualizar() -> void:
 	for i in _opciones.size():
-		var nombre: String = Juego.NIVELES[i]["nombre"]
-		var abierto := Juego.nivel_disponible(i)
-		var hecho := i in Juego.niveles_completados
-		var texto := nombre + ("  (¡listo!)" if hecho else "") if abierto else "Bloqueado: " + nombre
+		var texto := "Continuar" if _acciones[i] == "continuar" else "Nueva partida"
 		_opciones[i].text = ("> " + texto + " <") if i == _elegida else texto
-		var color := Color("ffd23f") if i == _elegida else Color.WHITE
-		if not abierto:
-			color = Color("8a7a9a")
-		_opciones[i].add_theme_color_override("font_color", color)
-	_nota.text = "" if Juego.nivel_disponible(_elegida) \
-		else "Primero vence a los jefes del nivel anterior"
+		_opciones[i].add_theme_color_override("font_color", Color("ffd23f") if i == _elegida else Color.WHITE)
+	_nota.text = "Tu partida guardada no se borra hasta que guardes con Teddy" \
+		if _acciones[_elegida] == "nueva" and Juego.hay_partida() else ""
 
 
 func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("ui_up"):
+	if Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("arriba"):
 		_elegida = posmod(_elegida - 1, _opciones.size())
 		Juego.sonido("salto")
 		_actualizar()
-	elif Input.is_action_just_pressed("ui_down"):
+	elif Input.is_action_just_pressed("ui_down") or Input.is_action_just_pressed("abajo"):
 		_elegida = posmod(_elegida + 1, _opciones.size())
 		Juego.sonido("salto")
 		_actualizar()
 	elif Input.is_action_just_pressed("aceptar") or Input.is_action_just_pressed("saltar") \
 			or Input.is_action_just_pressed("atacar"):
-		if Juego.nivel_disponible(_elegida):
-			Juego.sonido("estrella")
-			Juego.jugar_nivel(_elegida)
+		Juego.sonido("estrella")
+		if _acciones[_elegida] == "continuar":
+			Juego.continuar_partida()
 		else:
-			Juego.sonido("golpe")
+			Juego.nueva_partida()
+		Juego.ir_a("mapa", "inicio")
