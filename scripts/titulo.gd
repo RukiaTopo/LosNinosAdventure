@@ -66,7 +66,7 @@ func _crear_pandilla() -> void:
 		s.sprite_frames = Jugador.animaciones(ids[n])
 		s.play("correr")
 		s.frame = n % 4
-		s.scale = Vector2(2, 2)
+		s.scale = Vector2(2, 2) if ids.size() <= 10 else Vector2(1.6, 1.6)
 		s.position = Vector2(inicio + n * paso, 72)
 		add_child(s)
 		var salto := s.create_tween().set_loops()

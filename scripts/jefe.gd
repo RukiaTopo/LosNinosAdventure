@@ -1,6 +1,6 @@
 class_name Jefe
 extends CharacterBody2D
-## Jefa de nivel (Clau o Mariel). Usa el sprite del personaje al doble de tamaño.
+## Jefes de nivel. Usan el sprite del personaje al doble de tamaño.
 ## - Clau: salta hacia el jugador y lanza una lluvia de comida desde el aire.
 ## - Mariel: dispara código binario; a veces le da flojera y se duerme
 ##   (mientras duerme recibe el doble de daño).
@@ -18,6 +18,12 @@ const FRASES := {
 		"Relaja los hombros", "Signos vitales: estables", "Tienes una contractura aquí"],
 	"nati": ["¡Headshot!", "¿Sabías que el trigo...?", "¡Cinco estrellas de búsqueda!",
 		"Esto lo cosecho yo", "¡Respawneando!"],
+	"anita": ["¡Saranghae!", "Esto no cuadra...", "Te voy a cobrar el IVA",
+		"¡Como en el episodio 16!", "¡Fighting!", "Boleta o factura?"],
+	"caro": ["¡Modo difícil activado!", "El manga es mejor", "¡Hemograma completo!",
+		"¡Combo x10!", "Esto lo vi en un anime"],
+	"maikol": ["¿Lo quiere agrandado?", "¡Pedido listo!", "¿Con papas y bebida?",
+		"Salgo de turno a las once", "Muestra tomada... ¡de papas!"],
 }
 ## Tamaño de la colisión, desplazamiento y color de la barra de vida de cada jefe.
 const CONFIG := {
@@ -25,12 +31,18 @@ const CONFIG := {
 	"mariel": {"forma": Vector2(22, 26), "desfase": Vector2(0, 3), "color": "3fbf6f"},
 	"benjis": {"forma": Vector2(26, 18), "desfase": Vector2(0, 7), "color": "c8a27a"},
 	"nati": {"forma": Vector2(22, 26), "desfase": Vector2(0, 3), "color": "e8b45a"},
+	"anita": {"forma": Vector2(24, 24), "desfase": Vector2(0, 4), "color": "ff7fb0"},
+	"caro": {"forma": Vector2(18, 22), "desfase": Vector2(0, 5), "color": "ecd08a"},
+	"maikol": {"forma": Vector2(20, 22), "desfase": Vector2(0, 5), "color": "e8384f"},
 }
 const ENOJO := {
 	"clau": "¡Ahora sí me enojé!",
 	"mariel": "Ok, ahora es personal.",
 	"benjis": "¡Se acabó el masaje gratis!",
 	"nati": "¡Nivel de búsqueda: 5 estrellas!",
+	"anita": "¡Esto no cuadra para nada!",
+	"caro": "¡Fase 2 del jefe final!",
+	"maikol": "¡Ahora sí, hora punta!",
 }
 
 var id := "clau"
@@ -62,6 +74,15 @@ var _tic_rafaga := 0.0
 var _tractor_t := 0.0
 var _dir_tractor := 1.0
 var _tractor: Sprite2D
+# Caro
+var _saltos_aire := 0
+var _cargando := 0.0
+var _rayo_t := 0.0
+var _rayo_y := 0.0
+var _rayo_dir := 1.0
+var _rayo: ColorRect
+# Maikol
+var _ya_comio := false
 
 
 func _ready() -> void:
@@ -69,6 +90,7 @@ func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1
 	_inicio = position
+	vida = vida_maxima
 	var cfg: Dictionary = CONFIG.get(id, CONFIG["clau"])
 	add_child(_forma(cfg["forma"], cfg["desfase"]))
 	_sprite = AnimatedSprite2D.new()
@@ -125,6 +147,11 @@ func reiniciar() -> void:
 	_masaje = 0.0
 	_rafaga = 0
 	_tractor_t = 0.0
+	_cargando = 0.0
+	_rayo_t = 0.0
+	_ya_comio = false
+	if is_instance_valid(_rayo):
+		_rayo.queue_free()
 	if _tractor:
 		_tractor.visible = false
 	visible = true
@@ -166,10 +193,14 @@ func _physics_process(delta: float) -> void:
 		"mariel": _ia_mariel(delta * ritmo, j, hacia)
 		"benjis": _ia_benjis(delta * ritmo, j, hacia)
 		"nati": _ia_nati(delta * ritmo, j, hacia)
+		"anita": _ia_anita(delta * ritmo, j, hacia)
+		"caro": _ia_caro(delta * ritmo, j, hacia)
+		"maikol": _ia_maikol(delta * ritmo, j, hacia)
 	move_and_slide()
 
 	for cuerpo in _zona.get_overlapping_bodies():
-		if cuerpo.has_method("tocar_enemigo") and _durmiendo <= 0.0 and _masaje <= 0.0:
+		if cuerpo.has_method("tocar_enemigo") and _durmiendo <= 0.0 and _masaje <= 0.0 \
+				and _cargando <= 0.0:
 			cuerpo.tocar_enemigo(self)
 
 
@@ -373,6 +404,194 @@ func _ia_nati(delta: float, j: Jugador, hacia: float) -> void:
 		_tractor.visible = true
 
 
+## Distancia cómoda: se aleja si estás cerca y se acerca si estás lejos.
+func _mantener_distancia(delta: float, j: Jugador, hacia: float, cerca: float, lejos: float,
+		rapidez: float) -> void:
+	var dist := absf(j.global_position.x - global_position.x)
+	var objetivo := 0.0
+	if dist < cerca:
+		objetivo = -hacia * rapidez
+	elif dist > lejos:
+		objetivo = hacia * rapidez
+	velocity.x = move_toward(velocity.x, objetivo, 300.0 * delta)
+	_sprite.play("correr" if absf(velocity.x) > 5.0 else "quieto")
+	if is_on_wall() and is_on_floor():
+		velocity.y = -280.0
+
+
+func _disparar(cuadro: int, pos: Vector2, vel: Vector2, gravedad := 0.0) -> ProyectilEnemigo:
+	var p := ProyectilEnemigo.new()
+	p.cuadro = cuadro
+	p.velocidad = vel
+	p.gravedad = gravedad
+	p.position = pos
+	get_parent().add_child(p)
+	return p
+
+
+## Anita (mini jefa): boletas, corazones k-pop, baile giratorio... y k-dramas.
+func _ia_anita(delta: float, j: Jugador, hacia: float) -> void:
+	if _durmiendo > 0.0:  # viendo su k-drama: llora y no se defiende
+		_durmiendo -= delta
+		velocity.x = 0.0
+		_sprite.play("quieto")
+		if fmod(_durmiendo, 0.8) < delta:
+			_decir("¡Snif! ¡Snif!")
+			Efectos.polvo(get_parent(), global_position + Vector2(0, -6), Color("8ad0ff"), 4)
+		if _durmiendo <= 0.0:
+			_decir("¡No me hagas spoiler!")
+		return
+	if _carrera > 0.0:  # baile giratorio por la arena
+		_carrera -= delta
+		velocity.x = _dir_carrera * 170.0
+		_sprite.rotation += 12.0 * delta * _dir_carrera
+		if is_on_floor():
+			velocity.y = -200.0
+		if is_on_wall():
+			_dir_carrera *= -1.0
+		if _carrera <= 0.0:
+			_sprite.rotation = 0.0
+		return
+	_mantener_distancia(delta, j, hacia, 70.0, 140.0, 50.0)
+	_reloj -= delta
+	if _reloj > 0.0:
+		return
+	_reloj = randf_range(1.5, 2.3)
+	var r := randf()
+	if r < 0.35:
+		if randf() < 0.4:
+			_decir(FRASES["anita"].pick_random())
+		for i in (5 if _enojada else 3):
+			var b := ProyectilEnemigo.new()
+			b.texto = ["$", "+IVA", "19%", "$$$"].pick_random()
+			b.color_texto = Color("ffd166")
+			var dir := (j.global_position - global_position).normalized()
+			b.velocidad = dir.rotated((i - 1) * 0.3) * 130.0
+			b.position = position + Vector2(hacia * 12, -2)
+			get_parent().add_child(b)
+	elif r < 0.65:
+		_decir("¡Saranghae!")
+		var n := 12 if _enojada else 8
+		for i in n:
+			_disparar(13, position + Vector2(0, -4), Vector2.from_angle(i * TAU / n) * 110.0)
+	elif r < 0.85 or _enojada:
+		_decir("¡Coreografía!")
+		_carrera = 1.6
+		_dir_carrera = hacia if hacia != 0.0 else 1.0
+	else:
+		_durmiendo = 2.5
+		_decir("¡Ay, el episodio final!")
+
+
+## Caro: triple salto por la arena, tubos de ensayo y el Rayo Ñoño (¡sáltalo!).
+func _ia_caro(delta: float, j: Jugador, hacia: float) -> void:
+	if _rayo_t > 0.0:
+		_rayo_t -= delta
+		velocity.x = 0.0
+		var dx := (j.global_position.x - global_position.x) * _rayo_dir
+		if dx > 0.0 and dx < 260.0 and absf(j.global_position.y - _rayo_y) < 12.0:
+			j.recibir_dano(1, global_position)
+		if _rayo_t <= 0.0 and is_instance_valid(_rayo):
+			_rayo.queue_free()
+		return
+	if _cargando > 0.0:  # cargando el rayo: brilla y tiembla
+		_cargando -= delta
+		velocity.x = 0.0
+		_sprite.position.x = randf_range(-1, 1)
+		_sprite.modulate = Color(1.6, 2.2, 2.6) if fmod(_cargando, 0.2) < 0.1 else Color.WHITE
+		if _cargando <= 0.0:
+			_sprite.position.x = 0.0
+			_sprite.modulate = Color.WHITE
+			_disparar_rayo()
+		return
+	if is_on_floor():
+		_saltos_aire = 2
+		velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
+		_sprite.play("quieto")
+	elif _saltos_aire > 0 and velocity.y > 40.0 and randf() < 0.05:
+		_saltos_aire -= 1  # salto en el aire (¡como su hermana, pero dos veces!)
+		velocity.y = -250.0
+		Efectos.polvo(get_parent(), global_position + Vector2(0, 12), Color.WHITE, 4)
+	_reloj -= delta
+	if _reloj > 0.0:
+		return
+	_reloj = randf_range(1.0, 1.7)
+	var r := randf()
+	if r < 0.35 and is_on_floor():
+		velocity = Vector2(hacia * randf_range(-80, 120), -320.0)
+		_sprite.play("saltar")
+	elif r < 0.75:
+		if randf() < 0.35:
+			_decir(FRASES["caro"].pick_random())
+		for i in (3 if _enojada else 2):
+			var dx := j.global_position.x - global_position.x
+			_disparar(14, position + Vector2(0, -8),
+				Vector2(clampf(dx * (0.7 + i * 0.35), -190, 190), -210.0 - i * 30.0), 450.0)
+	elif is_on_floor():
+		_cargando = 0.7 if _enojada else 1.0
+		_rayo_dir = hacia if hacia != 0.0 else 1.0
+		_decir("¡Rayo Ñoño...!")
+
+
+func _disparar_rayo() -> void:
+	_rayo_t = 0.35
+	_rayo_y = global_position.y + 4.0
+	Juego.sonido("rayo")
+	_rayo = ColorRect.new()
+	_rayo.color = Color("4cc9f0")
+	_rayo.size = Vector2(260, 10)
+	_rayo.position = Vector2(global_position.x + (10.0 if _rayo_dir > 0 else -270.0), _rayo_y - 5.0)
+	_rayo.z_index = 35
+	var nucleo := ColorRect.new()
+	nucleo.color = Color.WHITE
+	nucleo.size = Vector2(260, 4)
+	nucleo.position = Vector2(0, 3)
+	_rayo.add_child(nucleo)
+	get_parent().add_child(_rayo)
+	_decir("¡SUPREMO!")
+
+
+## Maikol: chorros de papas fritas, hamburguesas en arco y lluvia en hora punta.
+func _ia_maikol(delta: float, j: Jugador, hacia: float) -> void:
+	if _rafaga > 0:
+		velocity.x = 0.0
+		_tic_rafaga -= delta
+		if _tic_rafaga <= 0.0:
+			_tic_rafaga = 0.11
+			_rafaga -= 1
+			var dir := (j.global_position - global_position).normalized()
+			_disparar(15, position + Vector2(hacia * 12, 0), dir.rotated(randf_range(-0.1, 0.1)) * 210.0)
+		return
+	if not _ya_comio and vida <= vida_maxima / 3:
+		_ya_comio = true
+		vida = mini(vida + 4, vida_maxima)
+		vida_cambiada.emit(vida, vida_maxima)
+		_decir("¡Hora de colación! *ñam*")
+		Efectos.polvo(get_parent(), global_position, Color("d9973a"), 10)
+		return
+	_mantener_distancia(delta, j, hacia, 60.0, 120.0, 85.0)
+	_reloj -= delta
+	if _reloj > 0.0:
+		return
+	_reloj = randf_range(1.4, 2.1)
+	var r := randf()
+	if r < 0.45:
+		_rafaga = 7 if _enojada else 5
+		_tic_rafaga = 0.0
+		if randf() < 0.4:
+			_decir(FRASES["maikol"].pick_random())
+	elif r < 0.75:
+		for i in (3 if _enojada else 2):
+			var dx := j.global_position.x - global_position.x
+			_disparar(16, position + Vector2(0, -8),
+				Vector2(clampf(dx * (0.6 + i * 0.4), -200, 200), -230.0), 430.0)
+	else:
+		_decir("¡Hora punta! ¡Pedido para todos!")
+		for i in (6 if _enojada else 4):
+			var x := j.global_position.x + randf_range(-90, 90)
+			_disparar(16, Vector2(x, j.global_position.y - 170 - i * 25), Vector2(0, 40), 260.0)
+
+
 func _plantar(pos: Vector2) -> void:
 	var nivel := get_tree().get_first_node_in_group("nivel")
 	if nivel == null:
@@ -431,6 +650,13 @@ func enojarse() -> void:
 
 func _derrotar() -> void:
 	derrotada_ya = true
+	_cargando = 0.0
+	_rayo_t = 0.0
+	_carrera = 0.0
+	_durmiendo = 0.0
+	if is_instance_valid(_rayo):
+		_rayo.queue_free()
+	_sprite.modulate = Color.WHITE
 	_tractor_t = 0.0
 	_masaje = 0.0
 	if _tractor:

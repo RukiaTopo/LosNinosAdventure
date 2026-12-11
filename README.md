@@ -2,8 +2,8 @@
 
 Plataformero 2D en pixel art protagonizado por nuestro grupo de amigos:
 **Conejito, Pavito, Tortugo, Chivo, Cris y Topo**
-¡y además se desbloquean **Clau y Mariel** (jefas del Nivel 1) y **Benjis y Nati**
-(jefes del Nivel 2)!
+¡y además se desbloquean **Clau y Mariel** (jefas del Nivel 1), **Benjis y Nati**
+(jefes del Nivel 2) y **Anita, Caro y Maikol** (jefes del Nivel 3)!
 
 ## Cómo jugar
 
@@ -24,7 +24,7 @@ Plataformero 2D en pixel art protagonizado por nuestro grupo de amigos:
 | Saltar | Espacio, W o ↑ | A |
 | Ataque básico | J o Z | X |
 | Súper poder | K o X | Y / B |
-| Cambiar personaje | Q / E o teclas 1-9 y 0 | LB / RB |
+| Cambiar personaje | Q / E o teclas 1-9 y 0 (Anita, Caro y Maikol: solo Q / E) | LB / RB |
 | Agacharse (Benjis) | mantener S / ↓ | |
 | Escarbar hacia abajo (Topo) | mantener S/↓ + súper | |
 | Reiniciar nivel | R | Back |
@@ -67,16 +67,40 @@ tira meeples de juegos de mesa y se cura con un masaje (¡pégale para cortárse
 **Nati** (pastor alemán, agrónoma): dispara ráfagas de semillas, siembra plantas
 con espinas y atropella con su tractor estilo GTA.
 
+## Nivel 3: El Volcán
+
+En la cima de la montaña, un recorrido horizontal con un volcán en erupción de fondo.
+
+| Obstáculo | Quién lo supera |
+|---|---|
+| Pozos de lava con **bolas de lava que saltan** | ¡Todos! Espera a que la bola baje y salta |
+| **Lluvia de rocas volcánicas** | ¡Todos! Mira la sombra en el suelo y esquívala |
+| Lago de lava con plataformas | ¡Todos! Salta de plataforma en plataforma |
+| Río de lava | 🐢 **Tortugo** rueda (K) o 🦃 **Pavito** planea |
+| Acantilado | 🐐 **Chivo** trepa |
+| Mar de lava enorme | 🦃 **Pavito** planea desde lo alto del acantilado |
+| **Mini jefa: Anita 🐹** (a mitad de camino) | ¡Todos! La reja no se abre hasta vencerla |
+| **Jefes finales: Caro 🐰 y Maikol 🐶** | ¡Todos! Hay que derrotar a los dos |
+
+**Anita** (hámster contadora, fan del k-pop): lanza abanicos de boletas, explota en
+corazones, se pone a bailar una coreografía girando por la arena y a veces llora
+con un k-drama (¡ahí recibe el doble de daño!).
+**Caro** (conejita chiquitita, ñoña): salta muchísimo, lanza tubos de ensayo y carga
+su **Rayo Ñoño**: cuando la veas brillar, ¡salta por encima del rayo!
+**Maikol** (perrito negro, comida rápida): dispara papas fritas, lanza hamburguesas,
+hace llover comida en la *hora punta* y una vez se come una hamburguesa para curarse.
+
 Los faroles son **puntos de control**: si pierdes, vuelves al último que encendiste.
 El progreso (personajes desbloqueados) se guarda solo.
 
 ## Estructura del proyecto
 
 ```
-data/personajes.json     ← datos de los 10 personajes (stats, ataques, poderes)
+data/personajes.json     ← datos de los 13 personajes (stats, ataques, poderes)
 docs/personajes.md       ← ficha de personajes para leer
 niveles/nivel_01.txt     ← ¡los niveles son mapas de texto! (leyenda dentro)
 niveles/nivel_02.txt     ← la montaña (se genera con tools/generar_nivel_02.py)
+niveles/nivel_03.txt     ← el volcán (se genera con tools/generar_nivel_03.py)
 assets/sprites/          ← pixel art (provisional, se puede reemplazar)
 assets/audio/            ← música 8-bit y efectos (generados por tools/generar_musica.py)
 scripts/                 ← código del juego (GDScript)
@@ -96,6 +120,7 @@ un bloque: `#` suelo, `D` tierra blanda, `-` plataforma, `E` enemigo,
 `*` estrella, `?` estrella secreta, `P` inicio, `F` meta, `i` cartel,
 `M` sello maldito, `W` pinchos, `V` Supervisor, `C` punto de control,
 `A` reja de la arena, `1` y `2` los jefes, `L` lava, `T` techo bajito,
-`f` chorro de fuego. La leyenda completa está dentro del archivo.
+`f` chorro de fuego, `b` lava con bola que salta, `R` roca que cae,
+`a` / `z` rejas de entrada / salida de la mini arena, `3` la mini jefa. La leyenda completa está dentro del archivo.
 Las líneas que empiezan con `;@` configuran el nivel (título, música, jefes y
 textos de los carteles).

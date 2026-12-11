@@ -105,7 +105,8 @@ func _crear_retratos() -> void:
 	for i in Juego.personajes.size():
 		if Juego.esta_disponible(i):
 			disponibles.append(i)
-	var inicio_x := (ANCHO - disponibles.size() * 18) / 2.0 - 10.0
+	var paso := 18.0 if disponibles.size() <= 10 else 14.0
+	var inicio_x := (ANCHO - disponibles.size() * paso) / 2.0 - 10.0
 	for n in disponibles.size():
 		var i: int = disponibles[n]
 		var t := TextureRect.new()
@@ -113,12 +114,14 @@ func _crear_retratos() -> void:
 		at.atlas = load("res://assets/sprites/personajes/%s.png" % Juego.personajes[i]["id"])
 		at.region = Rect2(0, 0, 16, 16)
 		t.texture = at
-		t.position = Vector2(inicio_x + n * 18, 3)
+		t.position = Vector2(inicio_x + n * paso, 3)
+		if paso < 18.0:
+			t.scale = Vector2(0.8, 0.8)
 		_caja_retratos.add_child(t)
 		_retratos[i] = t
-		var num := _etiqueta(Vector2(inicio_x + n * 18 + 11, 13), 8, 5,
+		var num := _etiqueta(Vector2(inicio_x + n * paso + paso - 7, 13), 8, 5,
 			HORIZONTAL_ALIGNMENT_LEFT, _caja_retratos)
-		num.text = str((i + 1) % 10)
+		num.text = str((i + 1) % 10) if i < 10 else ""
 	_resaltar_retrato()
 
 

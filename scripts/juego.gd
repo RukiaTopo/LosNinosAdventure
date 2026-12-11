@@ -11,10 +11,11 @@ signal personajes_desbloqueados
 
 const RUTA_PERSONAJES := "res://data/personajes.json"
 const RUTA_PROGRESO := "user://progreso.cfg"
-const MAX_PERSONAJES := 10
+const MAX_PERSONAJES := 13
 const NIVELES := [
 	{"archivo": "res://niveles/nivel_01.txt", "nombre": "Nivel 1: Las Afueras"},
 	{"archivo": "res://niveles/nivel_02.txt", "nombre": "Nivel 2: La Montaña Ardiente"},
+	{"archivo": "res://niveles/nivel_03.txt", "nombre": "Nivel 3: El Volcán"},
 ]
 const ESCENA_NIVEL := "res://scenes/main.tscn"
 const ESCENA_TITULO := "res://scenes/titulo.tscn"
@@ -209,8 +210,9 @@ func _registrar_controles() -> void:
 	_accion("aceptar", [KEY_ENTER, KEY_KP_ENTER], [JOY_BUTTON_START])
 	_accion("menu", [KEY_ESCAPE], [JOY_BUTTON_GUIDE])
 	for i in MAX_PERSONAJES:
-		# teclas 1..9 y luego 0 para el personaje 10
-		_accion("personaje_%d" % (i + 1), [KEY_1 + i if i < 9 else KEY_0], [])
+		# teclas 1..9 y luego 0 para el personaje 10 (del 11 en adelante: Q / E)
+		var teclas := [KEY_1 + i] if i < 9 else ([KEY_0] if i == 9 else [])
+		_accion("personaje_%d" % (i + 1), teclas, [])
 
 
 func _accion(nombre: String, teclas: Array, botones: Array,

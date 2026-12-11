@@ -15,6 +15,9 @@ var _cuadro := 0
 var _direccion := 1
 var _usado := false
 var _texto := ""
+var _color_texto := Color("3fbf6f")
+var _atraviesa := false
+var _golpeados := []
 var _sprite: Sprite2D
 
 
@@ -28,6 +31,8 @@ func configurar(cfg: Dictionary, direccion: int) -> void:
 	_gira = cfg.get("gira", false)
 	_cuadro = cfg["cuadros"].pick_random() if cfg.has("cuadros") else cfg.get("cuadro", 0)
 	_texto = cfg["textos"].pick_random() if cfg.has("textos") else ""
+	_color_texto = Color(cfg.get("color_texto", "3fbf6f"))
+	_atraviesa = cfg.get("atraviesa", false)
 
 
 func _ready() -> void:
@@ -39,7 +44,7 @@ func _ready() -> void:
 	forma.shape = circulo
 	add_child(forma)
 	if _texto != "":  # proyectil hecho de texto (código binario de Mariel)
-		var l := Efectos.etiqueta(_texto, 7, Color("3fbf6f"))
+		var l := Efectos.etiqueta(_texto, 7, _color_texto)
 		l.size = Vector2(30, 11)
 		l.position = Vector2(-15, -7)
 		add_child(l)
@@ -65,6 +70,12 @@ func _physics_process(delta: float) -> void:
 
 func _al_chocar(cuerpo: Node) -> void:
 	if _usado:
+		return
+	# Las boletas de Anita atraviesan a los enemigos (pero no las paredes)
+	if _atraviesa and cuerpo.has_method("recibir_dano"):
+		if not cuerpo in _golpeados:
+			_golpeados.append(cuerpo)
+			cuerpo.recibir_dano(_dano)
 		return
 	_usado = true
 	if cuerpo.has_method("recibir_dano"):

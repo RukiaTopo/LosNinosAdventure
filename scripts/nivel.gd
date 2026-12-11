@@ -8,6 +8,7 @@ extends Node2D
 ##   ;@musica=nivel            (assets/audio/musica_<nombre>.ogg)
 ##   ;@musica_jefe=jefe
 ##   ;@jefes=clau,mariel       (los caracteres 1 y 2 del mapa)
+##   ;@minijefe=anita          (el caracter 3: mini jefa a mitad de nivel, entre "a" y "z")
 ##   ;@pista=Texto del cartel | la barra hace un salto de línea
 
 const TAM := 16
@@ -33,7 +34,7 @@ var punto_control := Vector2.ZERO
 var jefes: Array[Jefe] = []
 var config := {
 	"titulo": "", "tema": "pradera", "musica": "nivel", "musica_jefe": "jefe",
-	"jefes": "clau,mariel",
+	"jefes": "clau,mariel", "minijefe": "",
 }
 var pistas_texto: Array[String] = []
 
@@ -47,6 +48,12 @@ var _camara: Camera2D
 var _celda_reja := Vector2i(-1, -1)
 var _pelea_activa := false
 var _pelea_ganada := false
+# Mini arena (a mitad de nivel): reja de entrada "a", reja de salida "z", mini jefa "3"
+var jefes_mini: Array[Jefe] = []
+var _celda_mini := Vector2i(-1, -1)
+var _celda_salida := Vector2i(-1, -1)
+var _mini_activa := false
+var _mini_ganada := false
 var _nivel_terminado := false
 var _pos_meta := Vector2.ZERO
 var _hay_meta := false
@@ -86,12 +93,21 @@ func _process(_delta: float) -> void:
 		_fondo.position.x = -fposmod(centro.x * 0.3, 320.0)
 		if config["tema"] == "montana":
 			_actualizar_calor(centro.y)
+	# Entrada a la mini arena
+	if _celda_mini.x >= 0 and not _mini_activa and not _mini_ganada and jugador \
+			and _dentro_de_arena(_celda_mini):
+		_empezar_mini()
 	# Entrada a la arena de los jefes
 	if _celda_reja.x >= 0 and not _pelea_activa and not _pelea_ganada and jugador \
-			and jugador.global_position.x > (_celda_reja.x + 3) * TAM \
-			and jugador.global_position.y < (_celda_reja.y + 1) * TAM \
-			and jugador.global_position.y > (_celda_reja.y - 12) * TAM:
+			and _dentro_de_arena(_celda_reja):
 		_empezar_pelea()
+
+
+## El jugador cruzó la reja (3 bloques más allá) y está en el piso de la arena.
+func _dentro_de_arena(reja: Vector2i) -> bool:
+	return jugador.global_position.x > (reja.x + 3) * TAM \
+		and jugador.global_position.y < (reja.y + 1) * TAM \
+		and jugador.global_position.y > (reja.y - 12) * TAM
 
 
 ## Montaña: mientras más alto, más rojizo el cielo y más brasas.
@@ -127,6 +143,8 @@ func _leer_mapa() -> PackedStringArray:
 
 
 func _bloque_solido(y: int) -> Vector2i:
+	if config["tema"] == "volcan":
+		return ROCA_VOLCANICA
 	if config["tema"] != "montana":
 		return SUELO
 	var altura := 1.0 - float(y) / _alto
@@ -151,7 +169,8 @@ func _construir(filas: PackedStringArray) -> void:
 					var arriba := filas[y - 1][x] if y > 0 and x < filas[y - 1].length() else "."
 					var expuesto := not arriba in ["#", "D"]
 					var bloque := _bloque_solido(y)
-					if expuesto and (config["tema"] != "montana" or float(y) / _alto > 0.8):
+					if expuesto and (config["tema"] == "pradera" or
+							(config["tema"] == "montana" and float(y) / _alto > 0.8)):
 						bloque = PASTO
 					mapa.set_cell(celda, 0, bloque)
 				"D":
@@ -162,6 +181,22 @@ func _construir(filas: PackedStringArray) -> void:
 					mapa.set_cell(celda, 0, PINCHOS)
 				"L":
 					mapa.set_cell(celda, 0, LAVA)
+				"b":  # lava con una bola de fuego que salta
+					mapa.set_cell(celda, 0, LAVA)
+					var bola := Peligro.new()
+					bola.tipo = "bola"
+					bola.periodo = 2.4
+					bola.desfase = fmod(x * 0.53, 2.4)
+					bola.position = centro
+					add_child(bola)
+				"R":  # aquí caen rocas volcánicas del cielo
+					var roca := Peligro.new()
+					roca.tipo = "roca"
+					roca.periodo = 3.2
+					roca.desfase = fmod(x * 0.41, 3.2)
+					roca.altura_caida = minf(y * TAM + 8.0, 170.0)
+					roca.position = centro
+					add_child(roca)
 				"T":
 					mapa.set_cell(celda, 0, ESTALACTITAS)
 				"-":
@@ -204,6 +239,20 @@ func _construir(filas: PackedStringArray) -> void:
 					add_child(v)
 				"A":
 					_celda_reja = celda
+				"a":
+					_celda_mini = celda
+				"z":
+					_celda_salida = celda
+				"3":
+					var id_mini: String = config["minijefe"] if config["minijefe"] != "" else "anita"
+					var mini := Jefe.new()
+					mini.id = id_mini
+					mini.nombre = Juego.personajes[maxi(Juego.indice_de(id_mini), 0)]["nombre"]
+					mini.vida_maxima = 14
+					mini.position = centro
+					mini.derrotada.connect(_mini_derrotada)
+					add_child(mini)
+					jefes_mini.append(mini)
 				"1", "2":
 					var indice := 0 if fila[x] == "1" else 1
 					var id_jefe := ids_jefes[indice].strip_edges() if indice < ids_jefes.size() else "clau"
@@ -231,9 +280,13 @@ func _construir(filas: PackedStringArray) -> void:
 		l.z_index = 20
 		add_child(l)
 
+	# La salida de la mini arena empieza cerrada
+	if _celda_salida.x >= 0:
+		_poner_reja(true, _celda_salida)
+
 	# Sin arena de jefes, la meta aparece desde el principio
 	if _hay_meta and jefes.is_empty():
-		_crear_meta()
+		call_deferred("_crear_meta")
 
 	punto_control = inicio
 	jugador = Jugador.new()
@@ -294,8 +347,10 @@ func _crear_fondo() -> void:
 	capa.layer = -1
 	add_child(capa)
 	_fondo = TextureRect.new()
-	_fondo.texture = preload("res://assets/sprites/fondo_montana.png") \
-		if config["tema"] == "montana" else preload("res://assets/sprites/fondo.png")
+	match config["tema"]:
+		"montana": _fondo.texture = preload("res://assets/sprites/fondo_montana.png")
+		"volcan": _fondo.texture = preload("res://assets/sprites/fondo_volcan.png")
+		_: _fondo.texture = preload("res://assets/sprites/fondo.png")
 	_fondo.stretch_mode = TextureRect.STRETCH_TILE
 	_fondo.size = Vector2(320 * 3, 180)
 	capa.add_child(_fondo)
@@ -324,6 +379,30 @@ func _crear_fondo() -> void:
 	capa.add_child(_brasas)
 	_modulador = CanvasModulate.new()
 	add_child(_modulador)
+	if config["tema"] == "volcan":
+		_brasas.emitting = true
+		_modulador.color = Color(1.0, 0.9, 0.85)
+		for i in 3:  # el volcán del fondo está en erupción
+			_fondo.add_child(_erupcion(Vector2(160 + i * 320, 50)))
+
+
+func _erupcion(pos: Vector2) -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.position = pos
+	p.amount = 24
+	p.lifetime = 1.6
+	p.direction = Vector2(0, -1)
+	p.spread = 30.0
+	p.gravity = Vector2(0, 90)
+	p.initial_velocity_min = 40.0
+	p.initial_velocity_max = 85.0
+	p.scale_amount_min = 1.5
+	p.scale_amount_max = 3.0
+	var degradado := Gradient.new()
+	degradado.set_color(0, Color("ffd23f"))
+	degradado.set_color(1, Color(1, 0.25, 0.1, 0))
+	p.color_ramp = degradado
+	return p
 
 
 # ----------------------------------------------------- consultas del jugador
@@ -373,32 +452,88 @@ func volver_a_control(j: Jugador, texto: String) -> void:
 func reaparecer_jugador() -> void:
 	if _pelea_activa and not _pelea_ganada:
 		_reiniciar_pelea()
+	if _mini_activa and not _mini_ganada:
+		_reiniciar_mini()
 	jugador.reaparecer(punto_control)
 
 
 # ---------------------------------------------------------- pelea de jefes
 ## La reja ocupa la columna de la "A": desde ahí hacia arriba y abajo hasta tocar roca.
-func _celdas_reja() -> Array:
-	var celdas := [_celda_reja]
-	var y := _celda_reja.y - 1
-	while y >= 0 and (mapa.get_cell_source_id(Vector2i(_celda_reja.x, y)) == -1
-			or _es(Vector2i(_celda_reja.x, y), REJA)):
-		celdas.append(Vector2i(_celda_reja.x, y))
+func _celdas_reja(base: Vector2i) -> Array:
+	var celdas := [base]
+	var y := base.y - 1
+	while y >= 0 and (mapa.get_cell_source_id(Vector2i(base.x, y)) == -1
+			or _es(Vector2i(base.x, y), REJA)):
+		celdas.append(Vector2i(base.x, y))
 		y -= 1
-	y = _celda_reja.y + 1
-	while y < _alto and (mapa.get_cell_source_id(Vector2i(_celda_reja.x, y)) == -1
-			or _es(Vector2i(_celda_reja.x, y), REJA)):
-		celdas.append(Vector2i(_celda_reja.x, y))
+	y = base.y + 1
+	while y < _alto and (mapa.get_cell_source_id(Vector2i(base.x, y)) == -1
+			or _es(Vector2i(base.x, y), REJA)):
+		celdas.append(Vector2i(base.x, y))
 		y += 1
 	return celdas
 
 
-func _poner_reja(cerrada: bool) -> void:
-	for celda in _celdas_reja():
+func _poner_reja(cerrada: bool, base := Vector2i(-1, -1)) -> void:
+	if base.x < 0:
+		base = _celda_reja
+	for celda in _celdas_reja(base):
 		if cerrada:
 			mapa.set_cell(celda, 0, REJA)
 		elif _es(celda, REJA):
 			mapa.erase_cell(celda)
+
+
+# ------------------------------------------------------- mini jefa (a mitad)
+func _empezar_mini() -> void:
+	_mini_activa = true
+	_poner_reja(true, _celda_mini)
+	Juego.musica(config.get("musica_mini", "jefe"))
+	for jefe in jefes_mini:
+		jefe.activar()
+	hud.mostrar_jefes(jefes_mini)
+	hud.mostrar_aviso("¡%s te cierra el paso!" % jefes_mini[0].nombre)
+
+
+func _reiniciar_mini() -> void:
+	_mini_activa = false
+	_poner_reja(false, _celda_mini)
+	for jefe in jefes_mini:
+		jefe.reiniciar()
+	hud.ocultar_jefes()
+	Juego.musica(config["musica"])
+
+
+func _mini_derrotada(_jefe: Jefe) -> void:
+	if jefes_mini.any(func(j): return not j.derrotada_ya):
+		return
+	_mini_ganada = true
+	_poner_reja(false, _celda_mini)
+	_poner_reja(false, _celda_salida)
+	Juego.musica("victoria")
+	var ids := []
+	for j in jefes_mini:
+		ids.append(j.id)
+	Juego.desbloquear(ids)
+	hud.ocultar_jefes()
+	hud.mostrar_aviso("¡%s se une a la pandilla!\n%s" % [jefes_mini[0].nombre, _texto_teclas(jefes_mini)])
+	await get_tree().create_timer(3.0).timeout
+	if not _pelea_activa and not _nivel_terminado:
+		Juego.musica(config["musica"])
+
+
+## "Usa la tecla 9..." o, para los personajes 11 en adelante, "Q / E".
+func _texto_teclas(lista: Array) -> String:
+	var teclas := []
+	for j in lista:
+		var n := Juego.indice_de(j.id) + 1
+		if n <= 10:
+			teclas.append(str(n % 10))
+	if teclas.size() == lista.size():
+		return "Usa %s %s para jugar con %s" % [
+			"las teclas" if teclas.size() > 1 else "la tecla", " y ".join(teclas),
+			"ellos" if lista.size() > 1 else "ella"]
+	return "Cámbiate con Q / E para jugar con %s" % ("ellos" if lista.size() > 1 else "ella")
 
 
 func _nombres_jefes() -> String:
@@ -437,17 +572,13 @@ func _jefa_derrotada(_jefe: Jefe) -> void:
 	_poner_reja(false)
 	Juego.musica("victoria")
 	var ids := []
-	var teclas := []
 	for j in jefes:
 		ids.append(j.id)
-		var n := Juego.indice_de(j.id) + 1
-		teclas.append(str(n % 10))
 	Juego.desbloquear(ids)
 	hud.ocultar_jefes()
-	hud.mostrar_aviso("¡%s se unen a la pandilla!\nUsa las teclas %s para jugar con ellos"
-		% [_nombres_jefes(), " y ".join(teclas)])
+	hud.mostrar_aviso("¡%s se unen a la pandilla!\n%s" % [_nombres_jefes(), _texto_teclas(jefes)])
 	if _hay_meta:
-		_crear_meta()
+		call_deferred("_crear_meta")
 	await get_tree().create_timer(3.0).timeout
 	if not _nivel_terminado:
 		Juego.musica(config["musica"])

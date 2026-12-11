@@ -125,3 +125,37 @@ En la cima de **La Montaña Ardiente**. Al vencerlos se unen a la pandilla (tecl
 - **Ataque básico:** *Ráfaga de Semillas*. Dispara tres semillas de golpe.
 - **Súper poder:** *Tractor Modo GTA*. Se sube a un tractor y arrasa con todo; es inmune al fuego, la lava y los pinchos mientras maneja.
 - **Pasiva:** *Olfato de Pastor*. Atrae las estrellas cercanas.
+
+---
+
+# Jefes del Nivel 3 (desbloqueables)
+
+En **El Volcán**. Anita es la mini jefa de la mitad del nivel; Caro y Maikol son los jefes
+finales. Al vencerlos se unen a la pandilla (como ya no quedan teclas de número, se eligen con **Q / E**).
+
+## 🐹 Anita — mejor amiga de Conejito (del liceo)
+- **Sprite:** hámster naranjo y crema con un moño rosado *(el animal lo elegí yo; se puede cambiar)*.
+- **Profesión:** contadora.
+- **Personalidad:** fanática del k-pop y de los k-dramas.
+- **Como jefa:** lanza abanicos de boletas, explota en una ronda de corazones, baila una coreografía girando por la arena y a veces se pone a llorar con un k-drama (¡ahí recibe el doble de daño!).
+- **Ataque básico:** *Boleta con IVA*. Boletas ("$", "+IVA", "19%") que atraviesan a los enemigos.
+- **Súper poder:** *Comeback K-pop*. Baila 3 segundos: es intocable y cada paso lanza una onda de corazones que daña a los enemigos cercanos.
+- **Pasiva:** *Balance Cuadrado*. Cada 5 estrellas recupera 1 corazón.
+
+## 🐰 Caro — hermanita menor de Conejito
+- **Sprite:** conejita chiquitita de pelaje beige amarillo y ojos cafés.
+- **Profesión:** estudiante de Tecnología Médica.
+- **Personalidad:** ñoña: videojuegos, anime, cómics, libros y caricaturas.
+- **Como jefa:** salta por todos lados, lanza tubos de ensayo y carga el *Rayo Ñoño* (brilla antes de dispararlo: ¡salta por encima!).
+- **Ataque básico:** *Tubo de Ensayo*. Tubos en arco que hacen 2 de daño.
+- **Súper poder:** *Rayo Ñoño Supremo*. Un rayo enorme de anime hacia adelante (3 de daño).
+- **Pasiva:** *Saltos de Hermanita*. ¡Triple salto!
+
+## 🐶 Maikol — pololo de la Caro
+- **Sprite:** perrito chiquitito negro de ojos cafés, con gorra roja de comida rápida.
+- **Profesión:** estudiante de Tecnología Médica; trabaja en comida rápida.
+- **Personalidad:** un ñoñazo.
+- **Como jefe:** dispara chorros de papas fritas, lanza hamburguesas, hace llover comida en la *hora punta* y una vez se come una hamburguesa para curarse.
+- **Ataque básico:** *Papas Fritas Express*. Papas rapidísimas.
+- **Súper poder:** *Pedido Agrandado*. Llueven hamburguesas sobre todos los enemigos en pantalla y él recupera 1 corazón.
+- **Pasiva:** *Ojo de Microscopio*. Las estrellas ocultas cercanas se le revelan solas.

@@ -32,6 +32,11 @@ const ATAQUES := {
 		"duracion": 0.8, "dano": 1},
 	"jeringa_certera": {"cuadro": 9, "velocidad": 310.0, "duracion": 0.6, "dano": 1},
 	"rafaga_semillas": {"cuadro": 12, "velocidad": 260.0, "duracion": 0.45, "dano": 1, "rafaga": 3},
+	"boleta_con_iva": {"textos": ["$", "+IVA", "19%", "$$$", "Debe"], "velocidad": 210.0,
+		"duracion": 0.9, "dano": 1, "atraviesa": true, "color_texto": "ffd166"},
+	"tubo_de_ensayo": {"cuadro": 14, "velocidad": 170.0, "duracion": 1.3, "dano": 2,
+		"gravedad": 480.0, "impulso": -170.0, "gira": true},
+	"papas_express": {"cuadro": 15, "velocidad": 340.0, "duracion": 0.45, "dano": 1},
 }
 
 ## Enfriamiento y duración (segundos) de cada súper poder.
@@ -46,7 +51,11 @@ const SUPERS := {
 	"duda_existencial": {"enfriamiento": 10.0, "duracion": 0.0},
 	"masaje_descontracturante": {"enfriamiento": 8.0, "duracion": 0.0},
 	"tractor_gta": {"enfriamiento": 8.0, "duracion": 2.5},
+	"comeback_kpop": {"enfriamiento": 9.0, "duracion": 3.0},
+	"rayo_nono": {"enfriamiento": 7.0, "duracion": 0.0},
+	"pedido_agrandado": {"enfriamiento": 9.0, "duracion": 0.0},
 }
+const FRASES_KPOP := ["¡Saranghae!", "¡Fighting!", "¡Daebak!", "¡Aegyo!", "¡Hwaiting!"]
 
 const SIMBOLOS_CIENCIA := ["π", "Σ", "σ", "μ", "β", "Δ", "χ²", "R²", "p<0.05",
 	"E=mc²", "r=0.98", "n=420", "f(x)", "IC 95%", "t-test", "ANOVA"]
@@ -104,6 +113,7 @@ func _ready() -> void:
 	vida = vida_maxima
 	vida_cambiada.emit(vida, vida_maxima)
 	Juego.personaje_cambiado.connect(_al_cambiar_personaje)
+	Juego.estrellas_cambiadas.connect(_al_sumar_estrella)
 
 
 # ---------------------------------------------------------------- personaje
@@ -215,7 +225,7 @@ func _physics_process(delta: float) -> void:
 	# Salto
 	if is_on_floor():
 		_tiempo_coyote = TIEMPO_COYOTE
-		_saltos_extra = 1 if pasiva() == "doble_salto" else 0
+		_saltos_extra = {"doble_salto": 1, "triple_salto": 2}.get(pasiva(), 0)
 	if Input.is_action_just_pressed("saltar"):
 		_buffer_salto = TIEMPO_BUFFER_SALTO
 	if _buffer_salto > 0.0 and not _trepando:
@@ -239,6 +249,8 @@ func _physics_process(delta: float) -> void:
 	_animar(delta)
 	_siesta(delta, eje)
 	_olfato()
+	_microscopio()
+	_bailar(delta)
 
 	if global_position.y > limite_caida:
 		morir()
@@ -364,6 +376,55 @@ func _olfato() -> void:
 	for e in get_tree().get_nodes_in_group("estrellas"):
 		if e.visible and e.global_position.distance_to(global_position) < 64.0:
 			e.global_position = e.global_position.move_toward(global_position, 3.0)
+
+
+## Maikol: las estrellas ocultas cercanas se revelan solas.
+func _microscopio() -> void:
+	if pasiva() != "ojo_de_microscopio":
+		return
+	for s in get_tree().get_nodes_in_group("secretos"):
+		if global_position.distance_to(s.global_position) < 56.0:
+			s.revelar()
+
+
+## Anita: cada 5 estrellas recupera un corazón.
+func _al_sumar_estrella(total: int) -> void:
+	if pasiva() == "balance_cuadrado" and total > 0 and total % 5 == 0 and vida < vida_maxima:
+		vida += 1
+		vida_cambiada.emit(vida, vida_maxima)
+		_texto("¡Balance cuadrado! +1", Color("ffd166"))
+
+
+## Anita (Comeback K-pop): cada paso de baile lanza una onda de corazones.
+var _paso_baile := 0.0
+
+
+func _bailar(delta: float) -> void:
+	if not super_activo("comeback_kpop"):
+		return
+	_sprite.position.y = -absf(sin(_poder_activo * 10.0)) * 3.0
+	_paso_baile -= delta
+	if _paso_baile > 0.0:
+		return
+	_paso_baile = 0.5
+	mirando *= -1
+	for i in 8:
+		var corazon := Sprite2D.new()
+		corazon.texture = preload("res://assets/sprites/proyectiles.png")
+		corazon.region_enabled = true
+		corazon.region_rect = Rect2(13 * 8, 0, 8, 8)
+		corazon.position = global_position
+		corazon.z_index = 30
+		get_parent().add_child(corazon)
+		var t := corazon.create_tween()
+		t.tween_property(corazon, "position", global_position + Vector2.from_angle(i * TAU / 8) * 64.0, 0.35)
+		t.parallel().tween_property(corazon, "modulate:a", 0.0, 0.35)
+		t.tween_callback(corazon.queue_free)
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if e.global_position.distance_to(global_position) < 72.0:
+			e.recibir_dano(1)
+	if randf() < 0.5:
+		_texto(FRASES_KPOP.pick_random(), Color("ff7fb0"))
 
 
 func _animar(delta: float) -> void:
@@ -498,6 +559,13 @@ func _usar_super() -> void:
 			velocity.y = minf(velocity.y, 0.0)
 			_texto("¡Bip bip! ¡Modo GTA!", Color("6fbf4a"))
 			Juego.sonido("tractor")
+		"comeback_kpop":
+			_paso_baile = 0.0
+			_texto("¡COMEBACK K-POP!", Color("ff7fb0"))
+		"rayo_nono":
+			_rayo_nono()
+		"pedido_agrandado":
+			_pedido_agrandado()
 	Juego.sonido("escarbar" if id == "escarbar" else "super")
 	_enfriamiento_super = cfg["enfriamiento"]
 	_poder_activo = cfg["duracion"]
@@ -509,6 +577,7 @@ func _terminar_super() -> void:
 	modulate = Color.WHITE
 	if _sprite:
 		_sprite.rotation = 0.0
+		_sprite.position.y = 0.0
 	if _tractor:
 		_tractor.visible = false
 
@@ -561,6 +630,67 @@ func _impacto_ciencia(objetivo, padre, pos: Vector2, color: Color) -> void:
 		Efectos.polvo(padre, pos, color, 4)
 
 
+## Caro: rayo de energía estilo anime hacia adelante.
+func _rayo_nono() -> void:
+	_texto("¡RAYO ÑOÑO SUPREMO!", Color("4cc9f0"))
+	Juego.sonido("rayo")
+	var largo := 230.0
+	var rayo := ColorRect.new()
+	rayo.color = Color("4cc9f0")
+	rayo.size = Vector2(largo, 10)
+	rayo.position = global_position + Vector2(8 if mirando > 0 else -8 - largo, -4)
+	rayo.z_index = 35
+	get_parent().add_child(rayo)
+	var nucleo := ColorRect.new()
+	nucleo.color = Color.WHITE
+	nucleo.size = Vector2(largo, 4)
+	nucleo.position = Vector2(0, 3)
+	rayo.add_child(nucleo)
+	var t := rayo.create_tween()
+	t.tween_property(rayo, "scale:y", 0.1, 0.4).set_delay(0.15)
+	t.parallel().tween_property(rayo, "position:y", rayo.position.y + 4, 0.4).set_delay(0.15)
+	t.tween_callback(rayo.queue_free)
+	var centro := global_position + Vector2(mirando * (8 + largo / 2.0), 1)
+	for e in _enemigos_en_rectangulo(centro, Vector2(largo, 22)):
+		e.recibir_dano(3)
+
+
+## Maikol: lluvia de hamburguesas sobre los enemigos en pantalla, y se come una.
+func _pedido_agrandado() -> void:
+	_texto("¡PEDIDO AGRANDADO!", Color("ffd23f"))
+	if vida < vida_maxima:
+		vida += 1
+		vida_cambiada.emit(vida, vida_maxima)
+	var objetivos := _enemigos_en_pantalla()
+	var padre := get_parent()
+	var cantidad := maxi(objetivos.size(), 6)
+	for i in cantidad:
+		var burger := Sprite2D.new()
+		burger.texture = preload("res://assets/sprites/proyectiles.png")
+		burger.region_enabled = true
+		burger.region_rect = Rect2(16 * 8, 0, 8, 8)
+		burger.scale = Vector2(2, 2)
+		burger.z_index = 40
+		var objetivo: Node2D = objetivos[i] if i < objetivos.size() else null
+		var destino := global_position + Vector2(randf_range(-150, 150), randf_range(-20, 20))
+		if objetivo:
+			destino = objetivo.global_position
+		burger.position = destino + Vector2(randf_range(-20, 20), -130)
+		padre.add_child(burger)
+		var t := burger.create_tween()
+		t.tween_interval(i * 0.08)
+		t.tween_property(burger, "position", destino, 0.35).set_ease(Tween.EASE_IN)
+		t.tween_callback(_impacto_burger.bind(objetivo, padre, destino))
+		t.tween_callback(burger.queue_free)
+
+
+func _impacto_burger(objetivo, padre, pos: Vector2) -> void:
+	if is_instance_valid(objetivo):
+		objetivo.recibir_dano(2)
+	if is_instance_valid(padre):
+		Efectos.polvo(padre, pos, Color("d9973a"), 6)
+
+
 ## Pavito: revela los secretos cercanos (estrellas ocultas).
 func _auditoria() -> void:
 	var reveladas := 0
@@ -584,7 +714,7 @@ func tocar_enemigo(enemigo: Node2D) -> void:
 			"despertar_milenario", "caparazon_viajero", "tractor_gta":
 				enemigo.recibir_dano(99)
 				return
-			"camuflaje":
+			"camuflaje", "comeback_kpop":
 				return
 	# Saltar encima del enemigo lo derrota (a las jefas solo les hace daño)
 	if velocity.y > 20.0 and global_position.y < enemigo.global_position.y - 6.0:
@@ -595,7 +725,7 @@ func tocar_enemigo(enemigo: Node2D) -> void:
 
 
 func recibir_dano(cantidad: int, desde: Vector2) -> void:
-	if _invulnerable > 0.0 or _muerto or _gano:
+	if _invulnerable > 0.0 or _muerto or _gano or super_activo("comeback_kpop"):
 		return
 	vida -= cantidad
 	if vida <= 0 and pasiva() == "siete_vidas" and not _siete_vidas_usada:

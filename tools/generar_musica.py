@@ -256,6 +256,55 @@ def tema_jefe2():
     )
 
 
+Cm, Ab, Gs, Fm = [60, 63, 67, 72], [56, 60, 63, 68], [55, 59, 62, 67], [53, 56, 60, 65]
+
+
+def tema_volcan():
+    """'Corazón de Magma' — Do menor, 144 BPM, para el volcán."""
+    paso = 60 / 144 / 4
+    melodia = [
+        (72, 4), (75, 2), (74, 2), (72, 4), (67, 4),
+        (68, 4), (72, 4), (75, 6), (None, 2),
+        (70, 4), (74, 2), (72, 2), (70, 4), (67, 4),
+        (71, 4), (74, 4), (79, 6), (None, 2),
+        (79, 2), (77, 2), (75, 4), (74, 2), (75, 2), (72, 4),
+        (80, 4), (79, 4), (77, 4), (75, 4),
+        (74, 2), (75, 2), (77, 4), (79, 4), (74, 4),
+        (72, 8), (None, 4), (67, 4),
+    ]
+    acordes = [(Cm, 16), (Ab, 16), (Bb, 16), (Gs, 16), (Cm, 16), (Fm, 16), (Gs, 16), (Cm, 16)]
+    return mezclar(
+        pista(melodia * 2, paso, "cuadrada", 0.26, caida=0.3, ciclo=0.25),
+        acordes_arpegio(acordes * 2, paso, 0.1),
+        bajo(acordes * 2, paso, 0.5, pulso=1),
+        bateria({"bombo": [0, 3, 8, 11], "caja": [4, 12], "plat": list(range(0, 16, 2))},
+                16, paso, 0.32),
+    )
+
+
+def tema_jefe3():
+    """'Ñoños al Ataque' — La menor, 184 BPM, para Caro y Maikol (y la mini jefa Anita)."""
+    paso = 60 / 184 / 4
+    frase = [
+        (69, 2), (72, 2), (76, 2), (81, 2), (80, 4), (76, 4),
+        (77, 2), (76, 2), (74, 2), (72, 2), (71, 8),
+        (69, 2), (72, 2), (76, 2), (81, 2), (83, 4), (84, 4),
+        (83, 2), (81, 2), (80, 4), (76, 8),
+        (84, 4), (83, 4), (81, 4), (77, 4),
+        (79, 4), (77, 4), (76, 4), (72, 4),
+        (74, 4), (77, 4), (81, 4), (80, 4),
+        (81, 12), (None, 4),
+    ]
+    acordes = [(Am, 16), (F, 16), (Am, 16), (E, 16), (F, 16), (C, 16), (Dm, 16), (E, 16)]
+    return mezclar(
+        pista(frase * 2, paso, "cuadrada", 0.27, caida=0.2, ciclo=0.5),
+        acordes_arpegio(acordes * 2, paso, 0.11),
+        bajo(acordes * 2, paso, 0.45, pulso=1),
+        bateria({"bombo": [0, 4, 8, 10, 12], "caja": [4, 12], "plat": list(range(0, 16, 1))},
+                16, paso, 0.3),
+    )
+
+
 def fanfarria():
     """Jingle de victoria."""
     paso = 60 / 150 / 4
@@ -285,6 +334,8 @@ def sfx():
         "alarma": np.concatenate([env(cuadrada(f, 0.12, 0.5), 0.3) for f in (880, 660, 880)]) * 0.35,
         "escarbar": env(ruido(0.12, 6), 0.05) * 0.5,
         "fuego": env(ruido(0.35, 7), 0.15) * 0.35,
+        "lava": env(barrido(120, 380, 0.18, "triangular"), 0.1) * 0.45 + env(ruido(0.18, 9), 0.05) * 0.2,
+        "rayo": env(barrido(1400, 300, 0.45, ciclo=0.125), 0.35) * 0.35,
         "tractor": (env(barrido(90, 140, 0.4, ciclo=0.3), 0.3) * 0.4 + env(ruido(0.4, 8), 0.2) * 0.15),
     }
     for nombre, datos in efectos.items():
@@ -298,5 +349,7 @@ if __name__ == "__main__":
     guardar_ogg("victoria", fanfarria())
     guardar_ogg("musica_montana", tema_montana())
     guardar_ogg("musica_jefe2", tema_jefe2())
+    guardar_ogg("musica_volcan", tema_volcan())
+    guardar_ogg("musica_jefe3", tema_jefe3())
     sfx()
     print("Audio generado en", AUDIO)

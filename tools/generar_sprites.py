@@ -248,6 +248,77 @@ PERSONAJES = {
             "...kttttttttk...",
         ],
     },
+    # --- Nivel 3: mini jefa y jefes finales (luego personajes desbloqueables) ---
+    "anita": {  # hámster con moño rosado (fan del k-pop)
+        "paleta": {"o": "#e89a4a", "c": "#fbe6c8", "p": "#ff7fb0", "P": "#ffc0da", "f": "#e89a4a"},
+        "cuerpo": [
+            "................",
+            "................",
+            "........kkk.....",
+            "..kk...kpPpk.kk.",
+            ".kock..kkpkk.kok",
+            ".kook.kooooookk.",
+            "..kooooooooook..",
+            ".kooooooooooook.",
+            ".kookkooookkook.",
+            ".kocckooookccok.",
+            ".kocccckkccccok.",
+            "..kccccppccccok.",
+            "..kocccccccccok.",
+            "...kooooooook...",
+        ],
+    },
+    "caro": {  # conejita chiquitita beige amarillo de ojos cafés
+        "paleta": {"y": "#ecd08a", "s": "#cfae62", "p": "#f3a0b5", "e": "#6b4226", "f": "#f3dca8"},
+        "cuerpo": [
+            "................",
+            "................",
+            "................",
+            ".....kk..kk.....",
+            "....kypk.kypk...",
+            "....kypk.kypk...",
+            "....kyykkkyyk...",
+            "...kyyyyyyyyyk..",
+            "...kyekyyyekyk..",
+            "...kyeeyyyeeyk..",
+            "...kpyyyeyyypk..",
+            "....kyyyyyyyk...",
+            "....ksyyyyysk...",
+            ".....kssssk.....",
+        ],
+        "patas": {
+            "quieto": [".....kfk.kfk....", ".....kkk.kkk...."],
+            "pasoA": ["....kfk...kfk...", "....kkk...kkk..."],
+            "pasoB": ["......kfkfk.....", "......kkkkk....."],
+            "salto": ["......kfkfk.....", "................"],
+        },
+    },
+    "maikol": {  # perrito chiquitito negro de ojos cafés, con gorrita de comida rápida
+        "paleta": {"n": "#2a2530", "g": "#4a4452", "r": "#e8384f", "y": "#ffd23f",
+                   "e": "#8a5a2b", "w": "#ffffff", "f": "#2a2530"},
+        "cuerpo": [
+            "................",
+            "................",
+            "................",
+            "......kkkkk.....",
+            ".....krryrrk....",
+            "..kkkrrrrrrkkk..",
+            ".knnkkkkkkkknnk.",
+            ".knnnnnnnnnnnk..",
+            "..knewnnnnewk...",
+            "..knnnnnnnnnk...",
+            "..knnnngknnnk...",
+            "...knnnnnnnk....",
+            "...kgnnnnngk....",
+            "....knnnnnk.....",
+        ],
+        "patas": {
+            "quieto": [".....kfk.kfk....", ".....kkk.kkk...."],
+            "pasoA": ["....kfk...kfk...", "....kkk...kkk..."],
+            "pasoB": ["......kfkfk.....", "......kkkkk....."],
+            "salto": ["......kfkfk.....", "................"],
+        },
+    },
 }
 
 
@@ -386,7 +457,7 @@ def generar_objetos():
 
     # proyectiles.png (8x8): 0 mirada, 1 corcho, 2 orbe, 3 tiza, 4 dado, 5 golpe,
     #                         6 pescado, 7 cupcake, 8 empanada
-    img = Image.new("RGBA", (104, 8), (0, 0, 0, 0))
+    img = Image.new("RGBA", (144, 8), (0, 0, 0, 0))
     formas = [
         (["........", "........", ".rrrrr..", "rRRRRRRr", "rRRRRRRr", ".rrrrr..", "........", "........"],
          {"r": "#e0242b", "R": "#ff8a8a"}),
@@ -414,6 +485,21 @@ def generar_objetos():
          {"y": "#ffd23f"}),
         (["........", "........", "...kk...", "..kssk..", "..ksgk..", "...kk...", "........", "........"],
          {"s": "#c8a24a", "g": "#6fbf4a"}),
+        # 13 corazón k-pop (finger heart)
+        (["........", ".kk.kk..", "kppkPpk.", "kpppppk.", ".kpppk..", "..kpk...", "...k....", "........"],
+         {"p": "#ff5d8f", "P": "#ffc0da"}),
+        # 14 tubo de ensayo
+        (["........", "...kkk..", "...kwk..", "...kwk..", "..krrk..", "..krrk..", "..kkk...", "........"],
+         {"w": "#e8f4ff", "r": "#e8384f"}),
+        # 15 papas fritas
+        (["..y.y.y.", ".yky.yk.", ".kyyyyk.", "krrrrrrk", "krryyrrk", "krrrrrrk", ".kkkkkk.", "........"],
+         {"y": "#ffd23f", "r": "#e8384f"}),
+        # 16 hamburguesa
+        (["........", "..kkkk..", ".kbbbbk.", "kggggggk", "knnnnnnk", "kyyyyyyk", ".kbbbbk.", "..kkkk.."],
+         {"b": "#d9973a", "g": "#6fbf4a", "n": "#6b3a1e", "y": "#ffd23f"}),
+        # 17 bola de rayo ñoño
+        (["..kkkk..", ".kcccck.", "kcwwwcck", "kcwwwwck", "kcwwwwck", "kccwwcck", ".kcccck.", "..kkkk.."],
+         {"c": "#4cc9f0", "w": "#ffffff"}),
     ]
     for i, (filas, pal) in enumerate(formas):
         pintar(img, filas, pal, dx=i * 8)
@@ -483,8 +569,9 @@ def generar_fondo():
 
 
 def generar_peligros():
-    """peligros.png (16x32 c/u): 0 llama A, 1 llama B, 2 boquilla apagada, 3 planta espinosa."""
-    img = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
+    """peligros.png (16x32 c/u): 0 llama A, 1 llama B, 2 boquilla apagada, 3 planta espinosa,
+    4 bola de lava (arriba) / roca volcánica (abajo)."""
+    img = Image.new("RGBA", (80, 32), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for i, ancho in enumerate([6, 5]):
         ox = i * 16
@@ -501,6 +588,15 @@ def generar_peligros():
     for (x, y) in [(1, 23), (14, 21), (8, 15), (3, 20), (12, 26)]:
         d.point((48 + x, y), fill="#ffffff")
     d.point((48 + 8, 18), fill="#ff5d8f")
+    # bola de lava que salta
+    d.ellipse([64 + 2, 2, 64 + 13, 13], fill="#ff6a2a", outline="#5a1010")
+    d.ellipse([64 + 4, 4, 64 + 10, 10], fill="#ffd23f")
+    d.point((64 + 6, 5), fill="#ffffff")
+    d.point((64 + 7, 5), fill="#ffffff")
+    # roca volcánica que cae
+    d.ellipse([64 + 3, 19, 64 + 12, 29], fill="#4a3038", outline=CONTORNO)
+    d.line([64 + 5, 22, 64 + 9, 26], fill="#ff6a2a")
+    d.point((64 + 10, 21), fill="#ffd23f")
     img.save(SPRITES / "peligros.png")
 
     # tractor.png (32x16) para el "Modo GTA" de Nati
@@ -540,6 +636,50 @@ def generar_fondo_montana():
     img.save(SPRITES / "fondo_montana.png")
 
 
+def generar_fondo_volcan():
+    """Cielo rojo oscuro y un volcán en erupción (se repite cada 320 px)."""
+    import math
+    w, h = 320, 180
+    img = Image.new("RGBA", (w, h))
+    d = ImageDraw.Draw(img)
+    arriba, abajo = (40, 10, 22), (150, 40, 24)
+    for y in range(h):
+        t = y / h
+        d.line([0, y, w, y], fill=tuple(int(a + (b - a) * t) for a, b in zip(arriba, abajo)))
+    rnd = random.Random(11)
+    for _ in range(40):  # ceniza / brasas en el cielo
+        d.point((rnd.randrange(w), rnd.randrange(0, 110)), fill=rnd.choice(["#ffb04a", "#ff6a2a", "#6a4a50"]))
+    # humo de la erupción
+    for (cx, cy, r) in [(160, 30, 22), (140, 18, 16), (182, 16, 18), (162, 6, 14), (120, 8, 12), (200, 4, 12)]:
+        d.ellipse([cx - r, cy - r * 0.7, cx + r, cy + r * 0.7], fill="#3a2a30")
+    # cerros lejanos (sin cortes al repetir)
+    puntos = [(0, h)]
+    for x in range(0, w + 1, 4):
+        y = 128 - 14 * (0.5 + 0.5 * math.sin((x / w) * math.tau * 3))
+        puntos.append((x, int(y)))
+    puntos.append((w, h))
+    d.polygon(puntos, fill="#4a1e26")
+    # el volcán
+    d.polygon([(70, 160), (146, 52), (174, 52), (250, 160)], fill="#2e1a22")
+    d.polygon([(146, 52), (174, 52), (168, 60), (152, 60)], fill="#ff6a2a")
+    # ríos de lava bajando
+    for (x0, x1, y1) in [(152, 128, 120), (160, 166, 140), (168, 196, 115)]:
+        d.line([x0, 58, (x0 + x1) // 2, (58 + y1) // 2 + 4, x1, y1], fill="#ff6a2a", width=2)
+        d.line([x0, 58, (x0 + x1) // 2, (58 + y1) // 2 + 4], fill="#ffd23f", width=1)
+    # chorro de la erupción
+    for (x, y) in [(158, 46), (162, 40), (156, 36), (166, 44), (160, 30), (152, 42), (170, 36)]:
+        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill="#ff6a2a")
+        d.point((x, y), fill="#ffd23f")
+    # cerros cercanos
+    puntos = [(0, h)]
+    for x in range(0, w + 1, 4):
+        y = 156 - 10 * (0.5 + 0.5 * math.sin((x / w) * math.tau * 2 + 1))
+        puntos.append((x, int(y)))
+    puntos.append((w, h))
+    d.polygon(puntos, fill="#1e1016")
+    img.save(SPRITES / "fondo_volcan.png")
+
+
 if __name__ == "__main__":
     SPRITES.mkdir(parents=True, exist_ok=True)
     generar_personajes()
@@ -549,4 +689,5 @@ if __name__ == "__main__":
     generar_fondo()
     generar_peligros()
     generar_fondo_montana()
+    generar_fondo_volcan()
     print("Sprites generados en", SPRITES)

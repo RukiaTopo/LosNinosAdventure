@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "personajes": [
     {
       "id": "conejito",
@@ -411,6 +411,141 @@
           "¡Cinco estrellas de búsqueda!",
           "Esto lo cosecho yo",
           "¡Bip bip! ¡Ahí va el tractor!"
+        ]
+      }
+    },
+    {
+      "id": "anita",
+      "nombre": "Anita",
+      "persona_real": "Anita (amiga del liceo, mejor amiga de Conejito)",
+      "especie": "hámster con moño rosado",
+      "profesion": "Contadora",
+      "bloqueado": true,
+      "descripcion": "Mejor amiga de Conejito desde el liceo. Contadora de profesión, fanática del k-pop y de los k-dramas. Mini jefa del Nivel 3.",
+      "colores": {
+        "principal": "#E89A4A",
+        "acento": "#FF7FB0"
+      },
+      "stats": {
+        "velocidad": 4,
+        "salto": 3,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "balance_cuadrado",
+        "nombre": "Balance Cuadrado",
+        "descripcion": "Lleva la contabilidad de todo: cada 5 estrellas que junta recupera 1 corazón."
+      },
+      "ataque_basico": {
+        "id": "boleta_con_iva",
+        "nombre": "Boleta con IVA",
+        "tipo": "proyectil",
+        "descripcion": "Lanza boletas y cobros (\"$\", \"+IVA\", \"19%\") que atraviesan a los enemigos."
+      },
+      "habilidad": {
+        "id": "comeback_kpop",
+        "nombre": "Comeback K-pop",
+        "tipo": "super",
+        "descripcion": "Se pone a bailar la coreografía de su grupo favorito: durante 3 segundos es intocable y cada paso lanza una onda de corazones que daña a todos los enemigos cercanos."
+      },
+      "como_jefe": {
+        "ataque": "Lanza abanicos de boletas, explota en corazones k-pop en todas direcciones y hace un baile giratorio por la arena. A veces se pone a llorar con su k-drama (¡ahí recibe el doble de daño!).",
+        "frases": [
+          "¡Saranghae!",
+          "Esto no cuadra...",
+          "Te voy a cobrar el IVA",
+          "¡Como en el episodio 16!",
+          "¡Fighting!"
+        ]
+      }
+    },
+    {
+      "id": "caro",
+      "nombre": "Caro",
+      "persona_real": "La Caro (hermanita menor de Conejito)",
+      "especie": "conejita chiquitita beige amarillo de ojos cafés",
+      "profesion": "Estudiante de Tecnología Médica",
+      "bloqueado": true,
+      "descripcion": "La hermanita de Conejito. Una ñoña de tomo y lomo: videojuegos, anime, cómics, libros y caricaturas. Jefa final del Nivel 3 junto a Maikol.",
+      "colores": {
+        "principal": "#ECD08A",
+        "acento": "#6B4226"
+      },
+      "stats": {
+        "velocidad": 4,
+        "salto": 4,
+        "vida": 2
+      },
+      "pasiva": {
+        "id": "triple_salto",
+        "nombre": "Saltos de Hermanita",
+        "descripcion": "Como su hermana, pero más: ¡puede saltar dos veces en el aire (triple salto)!"
+      },
+      "ataque_basico": {
+        "id": "tubo_de_ensayo",
+        "nombre": "Tubo de Ensayo",
+        "tipo": "proyectil",
+        "descripcion": "Lanza tubos de muestras del laboratorio en arco. ¡Hacen 2 de daño!"
+      },
+      "habilidad": {
+        "id": "rayo_nono",
+        "nombre": "Rayo Ñoño Supremo",
+        "tipo": "super",
+        "descripcion": "Carga energía como en su anime favorito y dispara un rayo enorme hacia adelante que golpea a todo lo que esté en su camino."
+      },
+      "como_jefe": {
+        "ataque": "Salta por toda la arena con su triple salto, tira tubos de ensayo y carga el Rayo Ñoño (¡salta para esquivarlo!).",
+        "frases": [
+          "¡Modo difícil activado!",
+          "El manga es mejor",
+          "¡Hemograma completo!",
+          "¡Combo x10!",
+          "Esto lo vi en un anime"
+        ]
+      }
+    },
+    {
+      "id": "maikol",
+      "nombre": "Maikol",
+      "persona_real": "Maikol (pololo de la Caro)",
+      "especie": "perrito chiquitito negro de ojos cafés",
+      "profesion": "Estudiante de Tecnología Médica (y trabaja en comida rápida)",
+      "bloqueado": true,
+      "descripcion": "El pololo de la Caro. Estudia Tecnología Médica, es un ñoñazo y trabaja en un local de comida rápida. Jefe final del Nivel 3 junto a la Caro.",
+      "colores": {
+        "principal": "#2A2530",
+        "acento": "#E8384F"
+      },
+      "stats": {
+        "velocidad": 5,
+        "salto": 3,
+        "vida": 3
+      },
+      "pasiva": {
+        "id": "ojo_de_microscopio",
+        "nombre": "Ojo de Microscopio",
+        "descripcion": "Mira todo como en el laboratorio: las estrellas ocultas cercanas se le revelan solas."
+      },
+      "ataque_basico": {
+        "id": "papas_express",
+        "nombre": "Papas Fritas Express",
+        "tipo": "proyectil",
+        "descripcion": "Dispara papas fritas recién salidas de la freidora, rapidísimo."
+      },
+      "habilidad": {
+        "id": "pedido_agrandado",
+        "nombre": "Pedido Agrandado",
+        "tipo": "super",
+        "descripcion": "¡Su pedido está listo! Una lluvia de hamburguesas cae sobre todos los enemigos en pantalla, y él se come una (recupera 1 corazón)."
+      },
+      "como_jefe": {
+        "ataque": "Dispara chorros de papas fritas, lanza hamburguesas en arco y en hora punta pide una lluvia de hamburguesas desde el cielo.",
+        "frases": [
+          "¿Lo quiere agrandado?",
+          "¡Pedido listo!",
+          "¿Con papas y bebida?",
+          "Salgo de turno a las once",
+          "¡Hora punta!"
         ]
       }
     }
